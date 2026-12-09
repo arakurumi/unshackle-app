@@ -442,7 +442,6 @@ private fun OfferRow(offer: DiscoverOffer) {
         AnimatedVisibility(visible = expanded) {
             OfferDetails(offer = offer)
         }
-        Hairline(Modifier.padding(horizontal = Space.m))
     }
 }
 
