@@ -106,10 +106,10 @@ class HomeViewModel @Inject constructor(
                     current.copy(
                         discoveryLoading = false,
                         hero = buildHero(pm.getOrNull(), ps.getOrNull()),
-                        trendingMovies = visible(tm.getOrNull()),
-                        popularMovies = visible(pm.getOrNull()),
-                        trendingSeries = visible(ts.getOrNull()),
-                        popularSeries = visible(ps.getOrNull()),
+                        trendingMovies = tm.getOrNull().orEmpty(),
+                        popularMovies = pm.getOrNull().orEmpty(),
+                        trendingSeries = ts.getOrNull().orEmpty(),
+                        popularSeries = ps.getOrNull().orEmpty(),
                         discoveryError = if (pm is AppResult.Failure && ps is AppResult.Failure) {
                             pm.error
                         } else {
@@ -141,12 +141,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-        private fun buildHero(
+    private fun buildHero(
         movies: List<DiscoverTitle>?,
         shows: List<DiscoverTitle>?,
     ): List<DiscoverTitle> {
-        val movieList = visible(movies).take(8)
-        val showList = visible(shows).take(8)
+        val movieList = movies.orEmpty().take(8)
+        val showList = shows.orEmpty().take(8)
         val merged = buildList {
             val size = maxOf(movieList.size, showList.size)
             for (index in 0 until size) {
@@ -156,9 +156,6 @@ class HomeViewModel @Inject constructor(
         }
         return merged.distinctBy { it.id }.take(8)
     }
-
-    private fun visible(titles: List<DiscoverTitle>?): List<DiscoverTitle> =
-        titles.orEmpty().filterNot { it.adult }
 
     private fun stale(at: Long, ttl: Long) = System.currentTimeMillis() - at > ttl
 

@@ -10,7 +10,6 @@ data class DiscoverTitle(
     val genres: List<String>,
     val synopsis: String?,
     val runtime: Int?,
-    val adult: Boolean,
 ) {
     val isSeries: Boolean get() = objectType.equals("SHOW", ignoreCase = true)
 }

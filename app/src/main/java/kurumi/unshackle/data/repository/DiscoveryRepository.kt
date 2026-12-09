@@ -147,7 +147,6 @@ class DiscoveryRepository @Inject constructor(
             genres = content.genres.orEmpty().mapNotNull { it.translation?.takeIf(String::isNotBlank) },
             synopsis = content.shortDescription?.takeIf { it.isNotBlank() },
             runtime = content.runtime,
-            adult = isAdult(content.ageCertification),
         )
     }
 
@@ -164,7 +163,6 @@ class DiscoveryRepository @Inject constructor(
             genres = content.genres.orEmpty().mapNotNull { it.translation?.takeIf(String::isNotBlank) },
             synopsis = content.shortDescription?.takeIf { it.isNotBlank() },
             runtime = content.runtime,
-            adult = isAdult(content.ageCertification),
         )
     }
 
@@ -223,20 +221,10 @@ class DiscoveryRepository @Inject constructor(
         else -> "https://images.justwatch.com$path"
     }
 
-    private fun isAdult(certification: String?): Boolean {
-        val cert = certification?.trim()?.lowercase(Locale.ROOT).orEmpty()
-        if (cert.isEmpty()) return false
-        if (cert in ADULT_CERTIFICATIONS) return true
-        val age = cert.filter(Char::isDigit).toIntOrNull() ?: return false
-        return age >= ADULT_AGE
-    }
-
     private fun fresh(at: Long, ttl: Long) = System.currentTimeMillis() - at < ttl
 
     private companion object {
         const val DEFAULT_REGION = "US"
-        val ADULT_CERTIFICATIONS = setOf("nc-17", "x", "xxx")
-        const val ADULT_AGE = 18
         const val LIST_TTL = 6 * 60 * 60_000L
         const val SEARCH_TTL = 10 * 60_000L
         const val DETAIL_TTL = 60 * 60_000L

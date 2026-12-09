@@ -31,7 +31,6 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
         originalReleaseYear
         shortDescription
         runtime
-        ageCertification
         genres { translation(language: ${D}language) }
         posterUrl(profile: ${D}profile, format: JPG)
         backdrops(profile: S1920, format: JPG) { backdropUrl }
@@ -52,7 +51,6 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
         originalReleaseYear
         shortDescription
         runtime
-        ageCertification
         genres { translation(language: ${D}language) }
         posterUrl(profile: ${D}profile, format: JPG)
         backdrops(profile: S1920, format: JPG) { backdropUrl }
@@ -74,7 +72,6 @@ query TitleDetail(${D}nodeId: ID!, ${D}country: Country!, ${D}language: Language
         shortDescription
         runtime
         fullPath
-        ageCertification
         genres { translation(language: ${D}language) }
         posterUrl(profile: S718, format: JPG)
         backdrops(profile: S1920, format: JPG) { backdropUrl }
@@ -121,7 +118,6 @@ data class ContentNode(
     val originalReleaseYear: Int? = null,
     val shortDescription: String? = null,
     val runtime: Int? = null,
-    val ageCertification: String? = null,
     val fullPath: String? = null,
     val genres: List<GenreNode>? = null,
     val posterUrl: String? = null,
