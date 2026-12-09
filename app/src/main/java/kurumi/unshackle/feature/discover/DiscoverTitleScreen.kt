@@ -166,8 +166,13 @@ private fun HeroBackdrop(url: String?) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.45f),
-                        0.45f to Color.Transparent,
+                        0f to Color.Transparent,
+                        0.28f to Color.Transparent,
+                        0.44f to palette.canvas.copy(alpha = 0.10f),
+                        0.58f to palette.canvas.copy(alpha = 0.26f),
+                        0.70f to palette.canvas.copy(alpha = 0.44f),
+                        0.82f to palette.canvas.copy(alpha = 0.64f),
+                        0.92f to palette.canvas.copy(alpha = 0.84f),
                         1f to palette.canvas,
                     ),
                 ),
@@ -620,8 +625,27 @@ private fun openUrl(context: Context, url: String) {
 private fun DiscoverTitleSkeleton() {
     val shape = RoundedCornerShape(Radius.xs)
     val typography = MaterialTheme.typography
+    val palette = LocalPalette.current
     Column {
-        ShimmerBox(Modifier.fillMaxWidth().height(300.dp), RectangleShape)
+        Box(Modifier.fillMaxWidth().height(300.dp)) {
+            ShimmerBox(Modifier.fillMaxSize(), RectangleShape)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.28f to Color.Transparent,
+                            0.44f to palette.canvas.copy(alpha = 0.10f),
+                            0.58f to palette.canvas.copy(alpha = 0.26f),
+                            0.70f to palette.canvas.copy(alpha = 0.44f),
+                            0.82f to palette.canvas.copy(alpha = 0.64f),
+                            0.92f to palette.canvas.copy(alpha = 0.84f),
+                            1f to palette.canvas,
+                        ),
+                    ),
+            )
+        }
         Column(Modifier.padding(horizontal = Space.gutter)) {
             SkeletonText(typography.displaySmall, widths = listOf(0.66f))
             Spacer(Modifier.height(4.dp))

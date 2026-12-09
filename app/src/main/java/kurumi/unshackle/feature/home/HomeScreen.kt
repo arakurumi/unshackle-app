@@ -70,7 +70,6 @@ private val PosterWidth = 112.dp
 private val ChartPosterHeight = 58.dp
 
 private val HeroHeight = 492.dp
-private val HeroCorner = 28.dp
 private val HeroDotsBottom = 22.dp
 private val HeroContentBottom = 58.dp
 
@@ -122,12 +121,9 @@ fun HomeScreen(
 
             item(key = "discover-search") {
                 Column(
-                    Modifier.padding(
-                        start = Space.gutter,
-                        end = Space.gutter,
-                        top = Space.l,
-                        bottom = Space.s,
-                    ),
+                    Modifier
+                        .padding(horizontal = Space.gutter)
+                        .padding(top = Space.xl),
                 ) {
                     HomeSearchEntry(
                         onClick = onOpenDiscoverSearch,
@@ -236,8 +232,7 @@ private fun HeroCarousel(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(HeroHeight)
-                    .clip(RoundedCornerShape(bottomStart = HeroCorner, bottomEnd = HeroCorner)),
+                    .height(HeroHeight),
             ) {
                 HorizontalPager(
                     state = pager,
@@ -312,9 +307,13 @@ private fun HeroSlide(item: DiscoverTitle, onOpen: (String) -> Unit) {
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.46f to Color.Transparent,
-                        0.74f to palette.canvas.copy(alpha = 0.55f),
-                        1f to palette.canvas.copy(alpha = 0.94f),
+                        0.28f to Color.Transparent,
+                        0.44f to palette.canvas.copy(alpha = 0.10f),
+                        0.58f to palette.canvas.copy(alpha = 0.26f),
+                        0.70f to palette.canvas.copy(alpha = 0.44f),
+                        0.82f to palette.canvas.copy(alpha = 0.64f),
+                        0.92f to palette.canvas.copy(alpha = 0.84f),
+                        1f to palette.canvas,
                     ),
                 ),
         )
@@ -390,12 +389,20 @@ private fun StreamingChartsSection(
     if (charts.isEmpty() && !loading) return
     val pager = rememberPagerState(pageCount = { charts.size.coerceAtLeast(1) })
     Column(Modifier.padding(top = Space.xl)) {
-        Text(
-            stringResource(R.string.home_section_charts),
-            style = MaterialTheme.typography.headlineMedium,
-            color = palette.textPrimary,
-            modifier = Modifier.padding(horizontal = Space.gutter),
-        )
+        if (charts.isEmpty()) {
+            SkeletonText(
+                MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(horizontal = Space.gutter),
+                widths = listOf(0.36f),
+            )
+        } else {
+            Text(
+                stringResource(R.string.home_section_charts),
+                style = MaterialTheme.typography.headlineMedium,
+                color = palette.textPrimary,
+                modifier = Modifier.padding(horizontal = Space.gutter),
+            )
+        }
         Spacer(Modifier.height(Space.s))
         HorizontalPager(
             state = pager,
@@ -433,14 +440,15 @@ private fun PlatformHeader(name: String?, icon: String?) {
     ) {
         if (icon == null) {
             ShimmerBox(Modifier.size(20.dp), RoundedCornerShape(5.dp))
+            Spacer(Modifier.width(Space.xs))
         } else {
             CoverImage(
                 url = icon,
                 modifier = Modifier.size(20.dp),
                 shape = RoundedCornerShape(5.dp),
             )
+            Spacer(Modifier.width(Space.xs))
         }
-        Spacer(Modifier.width(Space.xs))
         if (name == null) {
             SkeletonText(MaterialTheme.typography.titleMedium, widths = listOf(0.35f))
         } else {
@@ -504,7 +512,9 @@ private fun ChartRowSkeleton() {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 62.dp),
+                    .clip(RoundedCornerShape(Radius.sm))
+                    .background(LocalPalette.current.raised)
+                    .padding(Space.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ShimmerBox(
@@ -514,7 +524,7 @@ private fun ChartRowSkeleton() {
                 Spacer(Modifier.width(Space.s))
                 Column(Modifier.weight(1f)) {
                     SkeletonText(MaterialTheme.typography.bodyMedium, widths = listOf(0.6f))
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     SkeletonText(MaterialTheme.typography.labelSmall, widths = listOf(0.18f))
                 }
             }
@@ -619,13 +629,29 @@ private fun PosterSkeleton() {
 
 @Composable
 private fun HeroSkeleton() {
+    val palette = LocalPalette.current
     Box(
         Modifier
             .fillMaxWidth()
-            .height(HeroHeight)
-            .clip(RoundedCornerShape(bottomStart = HeroCorner, bottomEnd = HeroCorner)),
+            .height(HeroHeight),
     ) {
         ShimmerBox(Modifier.fillMaxSize(), RectangleShape)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.28f to Color.Transparent,
+                        0.44f to palette.canvas.copy(alpha = 0.10f),
+                        0.58f to palette.canvas.copy(alpha = 0.26f),
+                        0.70f to palette.canvas.copy(alpha = 0.44f),
+                        0.82f to palette.canvas.copy(alpha = 0.64f),
+                        0.92f to palette.canvas.copy(alpha = 0.84f),
+                        1f to palette.canvas,
+                    ),
+                ),
+        )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
