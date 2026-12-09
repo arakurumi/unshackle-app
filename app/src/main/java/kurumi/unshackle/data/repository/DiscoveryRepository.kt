@@ -224,17 +224,19 @@ class DiscoveryRepository @Inject constructor(
     }
 
     private fun isAdult(certification: String?): Boolean {
-        val cert = certification?.trim().orEmpty()
-        if (cert.isEmpty()) return true
-        if (cert.contains("18")) return true
-        return cert.lowercase(Locale.ROOT) in
-            setOf("unrated", "nr", "not rated", "a", "x", "nc-17", "r21")
+        val cert = certification?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        if (cert.isEmpty()) return false
+        if (cert in ADULT_CERTIFICATIONS) return true
+        val age = cert.filter(Char::isDigit).toIntOrNull() ?: return false
+        return age >= ADULT_AGE
     }
 
     private fun fresh(at: Long, ttl: Long) = System.currentTimeMillis() - at < ttl
 
     private companion object {
         const val DEFAULT_REGION = "US"
+        val ADULT_CERTIFICATIONS = setOf("nc-17", "x", "xxx")
+        const val ADULT_AGE = 18
         const val LIST_TTL = 6 * 60 * 60_000L
         const val SEARCH_TTL = 10 * 60_000L
         const val DETAIL_TTL = 60 * 60_000L

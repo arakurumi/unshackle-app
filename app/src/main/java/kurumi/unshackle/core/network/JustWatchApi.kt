@@ -43,7 +43,7 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
 
     val TRENDING: String = """
 query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFilter!, ${D}first: Int!, ${D}profile: PosterProfile) {
-  popularTitles(country: ${D}country, filter: ${D}filter, first: ${D}first, sortBy: TRENDING_NOW, sortRandomSeed: 0) {
+  popularTitles(country: ${D}country, filter: ${D}filter, first: ${D}first, sortBy: TRENDING, sortRandomSeed: 0) {
     edges { node {
       id
       objectType
