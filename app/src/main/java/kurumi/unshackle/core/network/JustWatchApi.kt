@@ -7,23 +7,17 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 interface JustWatchApi {
-    @POST("graphql")
-    suspend fun popularTitles(@Body body: JsonObject): TitlesEnvelope
+    @POST(GRAPHQL_PATH)
+    suspend fun titles(@Body body: JsonObject): TitlesEnvelope
 
-    @POST("graphql")
-    suspend fun trendingTitles(@Body body: JsonObject): TitlesEnvelope
-
-    @POST("graphql")
+    @POST(GRAPHQL_PATH)
     suspend fun titleDetail(@Body body: JsonObject): DetailEnvelope
 }
 
 private const val D = "\u0024"
 
 object JustWatchQueries {
-    val POPULAR: String = """
-query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFilter!, ${D}first: Int!, ${D}profile: PosterProfile) {
-  popularTitles(country: ${D}country, filter: ${D}filter, first: ${D}first, sortBy: POPULAR, sortRandomSeed: 0) {
-    edges { node {
+    private val TITLE_FIELDS = """
       id
       objectType
       content(country: ${D}country, language: ${D}language) {
@@ -35,32 +29,21 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
         genres { translation(language: ${D}language) }
         posterUrl(profile: ${D}profile, format: JPG)
         backdrops(profile: S1920, format: JPG) { backdropUrl }
-      }
+      }"""
+
+    private fun titlesQuery(sortBy: String): String = """
+query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFilter!, ${D}first: Int!, ${D}profile: PosterProfile) {
+  popularTitles(country: ${D}country, filter: ${D}filter, first: ${D}first, sortBy: $sortBy, sortRandomSeed: 0) {
+    edges { node {
+$TITLE_FIELDS
     } }
   }
 }
 """.trimIndent()
 
-    val TRENDING: String = """
-query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFilter!, ${D}first: Int!, ${D}profile: PosterProfile) {
-  popularTitles(country: ${D}country, filter: ${D}filter, first: ${D}first, sortBy: TRENDING, sortRandomSeed: 0) {
-    edges { node {
-      id
-      objectType
-      content(country: ${D}country, language: ${D}language) {
-        title
-        originalReleaseYear
-        shortDescription
-        productionCountries
-        runtime
-        genres { translation(language: ${D}language) }
-        posterUrl(profile: ${D}profile, format: JPG)
-        backdrops(profile: S1920, format: JPG) { backdropUrl }
-      }
-    } }
-  }
-}
-""".trimIndent()
+    val POPULAR: String = titlesQuery("POPULAR")
+
+    val TRENDING: String = titlesQuery("TRENDING")
 
     val DETAIL: String = """
 query TitleDetail(${D}nodeId: ID!, ${D}country: Country!, ${D}language: Language!) {

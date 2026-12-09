@@ -7,7 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 interface HomeModulesApi {
-    @POST("graphql")
+    @POST(GRAPHQL_PATH)
     suspend fun homeModules(@Body body: JsonObject): HomeModulesEnvelope
 }
 

@@ -13,6 +13,8 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
+private const val BASE_URL = "https://apis.justwatch.com/"
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DiscoveryModule {
@@ -33,24 +35,19 @@ object DiscoveryModule {
     fun provideJustWatchApi(
         json: Json,
         @Named("discovery") client: OkHttpClient,
-    ): JustWatchApi =
-        Retrofit.Builder()
-            .baseUrl("https://apis.justwatch.com/")
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(JustWatchApi::class.java)
+    ): JustWatchApi = discoveryRetrofit(json, client).create(JustWatchApi::class.java)
 
     @Provides
     @Singleton
     fun provideHomeModulesApi(
         json: Json,
         @Named("discovery") client: OkHttpClient,
-    ): HomeModulesApi =
+    ): HomeModulesApi = discoveryRetrofit(json, client).create(HomeModulesApi::class.java)
+
+    private fun discoveryRetrofit(json: Json, client: OkHttpClient): Retrofit =
         Retrofit.Builder()
-            .baseUrl("https://apis.justwatch.com/")
+            .baseUrl(BASE_URL)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(HomeModulesApi::class.java)
 }
