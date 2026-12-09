@@ -428,12 +428,23 @@ private fun AppBottomBar(route: String?, onSelect: (String) -> Unit) {
                 .padding(bottom = Space.s),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
+            BoxWithConstraints(
                 Modifier
                     .widthIn(max = NavMaxWidth)
-                    .fillMaxWidth()
-                    .height(trackHeight),
+                    .fillMaxWidth(),
             ) {
+                val availableWidth = maxWidth
+                val trackWidth = lerp(
+                    NavTrackCollapsed,
+                    availableWidth,
+                    labelFraction,
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .width(trackWidth)
+                        .height(trackHeight),
+                ) {
                 GlassSurface(
                     modifier = Modifier.matchParentSize(),
                     shape = CircleShape,
@@ -442,21 +453,27 @@ private fun AppBottomBar(route: String?, onSelect: (String) -> Unit) {
                 ) {}
                 BoxWithConstraints(Modifier.matchParentSize()) {
                     val inset = NavPillInset
+                    val fraction = if (availableWidth > 0.dp) {
+                        ((trackWidth - NavTrackCollapsed) / (availableWidth - NavTrackCollapsed))
+                            .coerceIn(0f, 1f)
+                    } else {
+                        labelFraction
+                    }
                     val tabWidthDp = (maxWidth - inset * 2) / TOP_DESTINATIONS.size
                     val palette = LocalPalette.current
                     val density = LocalDensity.current
                     val tabPx = with(density) { tabWidthDp.toPx() }
                     val insetPx = with(density) { inset.toPx() }
-                    val contentHeight = NavIconSize + NavLabelHeight * labelFraction
+                    val contentHeight = NavIconSize + NavLabelHeight * fraction
                     val pillWidth = lerp(
-                        NavIconSize + NavPillInset * 3,
+                        NavPillCollapsedWidth,
                         tabWidthDp - inset * 2,
-                        labelFraction,
+                        fraction,
                     )
                     val pillHeight = lerp(
                         NavIconSize + NavPillInset * 2.5f,
                         contentHeight + NavPillInset * 2,
-                        labelFraction,
+                        fraction,
                     )
                     val pillWidthPx = with(density) { pillWidth.toPx() }
                     val pillTopPx = with(density) { ((trackHeight - pillHeight) / 2).toPx() }
@@ -493,13 +510,14 @@ private fun AppBottomBar(route: String?, onSelect: (String) -> Unit) {
                             NavigationItem(
                                 destination = destination,
                                 selected = isDestinationSelected(destination.route, route),
-                                labelFraction = labelFraction,
+                                labelFraction = fraction,
                                 onClick = { onSelect(destination.route) },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                             )
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -604,7 +622,10 @@ private val NavLabelGrowth = 16.dp
 private val NavMaxWidth = 400.dp
 private val NavPillInset = 4.dp
 private val NavSidePaddingExpanded = 28.dp
-private val NavSidePaddingCollapsed = 58.dp
+private val NavSidePaddingCollapsed = 24.dp
+private val NavPillCollapsedWidth = 44.dp
+private val NavTrackCollapsed =
+    (NavPillCollapsedWidth + NavPillInset * 2) * 4 + NavPillInset * 2
 private val NavIconSize = 28.dp
 private val NavLabelHeight = 16.dp
 private val NavTouchTarget = 48.dp
