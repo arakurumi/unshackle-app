@@ -25,6 +25,18 @@ class DiscoverModelsTest {
     }
 
     @Test
+    fun `titles envelope parses production countries`() {
+        val json = """
+            {"data":{"popularTitles":{"edges":[{"node":{"id":"ts9","objectType":"SHOW","content":{"title":"The Rules","productionCountries":["TH","SG"]}}}]}}}
+        """.trimIndent()
+
+        val envelope = AppJson.decodeFromString<TitlesEnvelope>(json)
+        val content = envelope.data?.popularTitles?.edges?.single()?.node?.content
+
+        assertEquals(listOf("TH", "SG"), content?.productionCountries)
+    }
+
+    @Test
     fun `detail envelope maps the package field`() {
         val json = """
             {"data":{"node":{"id":"ts2","objectType":"SHOW","content":{"title":"Severance"},"offers":[{"monetizationType":"FLATRATE","standardWebURL":"https://tv.apple.com/x","package":{"packageId":2,"clearName":"Apple TV","technicalName":"atv","icon":"/icon/atv.png"}}]}}}

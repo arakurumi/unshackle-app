@@ -30,6 +30,7 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
         title
         originalReleaseYear
         shortDescription
+        productionCountries
         runtime
         genres { translation(language: ${D}language) }
         posterUrl(profile: ${D}profile, format: JPG)
@@ -50,6 +51,7 @@ query Titles(${D}country: Country!, ${D}language: Language!, ${D}filter: TitleFi
         title
         originalReleaseYear
         shortDescription
+        productionCountries
         runtime
         genres { translation(language: ${D}language) }
         posterUrl(profile: ${D}profile, format: JPG)
@@ -70,6 +72,7 @@ query TitleDetail(${D}nodeId: ID!, ${D}country: Country!, ${D}language: Language
         title
         originalReleaseYear
         shortDescription
+        productionCountries
         runtime
         fullPath
         genres { translation(language: ${D}language) }
@@ -117,6 +120,7 @@ data class ContentNode(
     val title: String? = null,
     val originalReleaseYear: Int? = null,
     val shortDescription: String? = null,
+    val productionCountries: List<String>? = null,
     val runtime: Int? = null,
     val fullPath: String? = null,
     val genres: List<GenreNode>? = null,

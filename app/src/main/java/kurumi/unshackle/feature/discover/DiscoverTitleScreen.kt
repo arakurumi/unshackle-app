@@ -82,6 +82,7 @@ import kurumi.unshackle.core.designsystem.Space
 import kurumi.unshackle.domain.model.DiscoverOffer
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun DiscoverTitleScreen(
@@ -222,8 +223,26 @@ private fun TitleInfo(
                 color = palette.textSecondary,
             )
         }
+        if (title.productionCountries.isNotEmpty()) {
+            Spacer(Modifier.height(Space.xl))
+            SectionOverline(stringResource(R.string.discover_title_production_country))
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                title.productionCountries.map(::countryName).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary,
+            )
+        }
         Spacer(Modifier.height(Space.xl))
     }
+}
+
+private fun countryName(code: String): String {
+    val country = Locale.Builder().setRegion(code).build()
+    val system = country.getDisplayCountry()
+    if (system.isNotBlank() && system != code) return system
+    val fallback = country.getDisplayCountry(Locale.ENGLISH)
+    return fallback.ifBlank { code }
 }
 
 @Composable

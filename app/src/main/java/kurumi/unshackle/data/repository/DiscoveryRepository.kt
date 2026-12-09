@@ -146,6 +146,7 @@ class DiscoveryRepository @Inject constructor(
             backdropUrl = image(content.backdrops?.firstOrNull()?.backdropUrl),
             genres = content.genres.orEmpty().mapNotNull { it.translation?.takeIf(String::isNotBlank) },
             synopsis = content.shortDescription?.takeIf { it.isNotBlank() },
+            productionCountries = content.productionCountries.orEmpty().filter(String::isNotBlank),
             runtime = content.runtime,
         )
     }
@@ -162,6 +163,7 @@ class DiscoveryRepository @Inject constructor(
             backdropUrl = image(content.backdrops?.firstOrNull()?.backdropUrl),
             genres = content.genres.orEmpty().mapNotNull { it.translation?.takeIf(String::isNotBlank) },
             synopsis = content.shortDescription?.takeIf { it.isNotBlank() },
+            productionCountries = content.productionCountries.orEmpty().filter(String::isNotBlank),
             runtime = content.runtime,
         )
     }

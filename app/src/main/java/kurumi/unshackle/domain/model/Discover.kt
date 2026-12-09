@@ -9,6 +9,7 @@ data class DiscoverTitle(
     val backdropUrl: String?,
     val genres: List<String>,
     val synopsis: String?,
+    val productionCountries: List<String>,
     val runtime: Int?,
 ) {
     val isSeries: Boolean get() = objectType.equals("SHOW", ignoreCase = true)
