@@ -399,7 +399,6 @@
     <string name="discover_title_no_offers">No streaming offers for this region.</string>
     <string name="discover_title_search_unshackle">Search on Unshackle</string>
     <string name="discover_title_synopsis">Synopsis</string>
-    <string name="discover_title_runtime">%1$d min</string>
     <string name="settings_theme_auto">Auto</string>
     <string name="discover_offer_stream">Stream</string>
     <string name="discover_offer_free">Free</string>

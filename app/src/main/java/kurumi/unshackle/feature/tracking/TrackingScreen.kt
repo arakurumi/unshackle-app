@@ -91,6 +91,8 @@ import kurumi.unshackle.domain.model.presetExtras
 import kurumi.unshackle.domain.model.toAdvancedValues
 import kurumi.unshackle.domain.model.toDownloadSelection
 
+private val INTERVAL_MINUTES = listOf(15, 30, 60, 180, 360, 720, 1440)
+
 @Composable
 fun TrackingScreen(
     onOpenDetails: (service: String, titleId: String) -> Unit,
@@ -723,14 +725,12 @@ private fun TrackSettingsDialog(
             value = interval,
             options = listOf(
                 PickerOption("", stringResource(R.string.tracking_interval_default)),
-                PickerOption("15", pluralStringResource(R.plurals.tracking_minutes, 15, 15)),
-                PickerOption("30", pluralStringResource(R.plurals.tracking_minutes, 30, 30)),
-                PickerOption("60", pluralStringResource(R.plurals.tracking_hours, 1, 1)),
-                PickerOption("180", pluralStringResource(R.plurals.tracking_hours, 3, 3)),
-                PickerOption("360", pluralStringResource(R.plurals.tracking_hours, 6, 6)),
-                PickerOption("720", pluralStringResource(R.plurals.tracking_hours, 12, 12)),
-                PickerOption("1440", pluralStringResource(R.plurals.tracking_hours, 24, 24)),
-            ),
+            ) + INTERVAL_MINUTES.map { minutes ->
+                PickerOption(
+                    minutes.toString(),
+                    pluralStringResource(R.plurals.tracking_minutes, minutes, minutes),
+                )
+            },
             onSelect = { interval = it },
         )
         Spacer(Modifier.height(Space.xs))

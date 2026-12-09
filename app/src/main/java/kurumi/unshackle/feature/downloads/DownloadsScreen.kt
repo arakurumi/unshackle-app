@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kurumi.unshackle.R
 import kurumi.unshackle.core.designsystem.navigationBarContentPadding
 import kurumi.unshackle.core.common.formatDateTime
+import kurumi.unshackle.core.common.formatEta
 import kurumi.unshackle.core.designsystem.ConfirmDialog
 import kurumi.unshackle.core.designsystem.EmptyState
 import kurumi.unshackle.core.designsystem.ErrorState
@@ -412,6 +413,7 @@ private fun JobRow(
                 }
                 job.speed?.takeIf { it.isNotBlank() }?.let(::add)
                 job.phase?.takeIf { it.isNotBlank() }?.let(::add)
+                formatEta(job.eta)?.let(::add)
             }.joinToString("  ·  ")
             if (detail.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))

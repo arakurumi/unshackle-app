@@ -60,6 +60,7 @@ import kurumi.unshackle.core.designsystem.ShimmerBox
 import kurumi.unshackle.core.designsystem.Skeleton
 import kurumi.unshackle.core.designsystem.SkeletonText
 import kurumi.unshackle.core.designsystem.Space
+import kurumi.unshackle.core.common.formatDurationMinutes
 import kurumi.unshackle.core.designsystem.rememberBlurredArtwork
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kotlinx.coroutines.delay
@@ -352,7 +353,7 @@ private fun HeroMetaRow(item: DiscoverTitle) {
         if (item.isSeries) R.string.home_hero_series else R.string.home_hero_movie,
     )
     val runtime = item.runtime?.takeIf { it > 0 }
-        ?.let { stringResource(R.string.discover_title_runtime, it) }
+        ?.let(::formatDurationMinutes)
     val parts = buildList {
         add(typeLabel)
         item.genres.firstOrNull()?.let(::add)

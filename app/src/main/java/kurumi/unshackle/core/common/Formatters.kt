@@ -49,9 +49,50 @@ fun formatEpochMillis(epochMillis: Long?): String {
     return dateTimeFormatter.format(Instant.ofEpochMilli(epochMillis))
 }
 
-fun formatIntervalMinutes(minutes: Int): String = when {
-    minutes % 60 == 0 -> if (minutes == 60) "1h" else "${minutes / 60}h"
-    else -> "$minutes min"
+fun formatDurationMinutes(minutes: Int): String {
+    if (minutes <= 0) return "0 min"
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours == 0 -> "$rest min"
+        rest == 0 -> "$hours h"
+        else -> "$hours h $rest min"
+    }
+}
+
+fun formatIntervalMinutes(minutes: Int): String = formatDurationMinutes(minutes)
+
+fun formatDurationSeconds(totalSeconds: Long): String {
+    if (totalSeconds <= 0) return "0 min"
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return when {
+        hours > 0 -> if (minutes > 0) "$hours h $minutes min" else "$hours h"
+        minutes > 0 -> "$minutes min"
+        else -> "$seconds sec"
+    }
+}
+
+fun formatEta(value: String?): String? {
+    val text = value?.trim().orEmpty()
+    if (text.isEmpty()) return null
+    val raw = text.removeSuffix("s")
+    val seconds = raw.toLongOrNull()
+    if (seconds == null && raw.any(Char::isLetter)) return text
+    val totalSeconds = seconds ?: parseClock(raw) ?: return text
+    return formatDurationSeconds(totalSeconds)
+}
+
+private fun parseClock(value: String): Long? {
+    val parts = value.split(":")
+    if (parts.size < 2 || parts.size > 3) return null
+    val numbers = parts.map { it.toLongOrNull() ?: return null }
+    return if (numbers.size == 3) {
+        numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
+    } else {
+        numbers[0] * 60 + numbers[1]
+    }
 }
 
 

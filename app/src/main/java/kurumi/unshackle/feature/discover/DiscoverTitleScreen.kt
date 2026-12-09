@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kurumi.unshackle.R
 import kurumi.unshackle.core.common.AppError
+import kurumi.unshackle.core.common.formatDurationMinutes
 import kurumi.unshackle.core.designsystem.CoverImage
 import kurumi.unshackle.core.designsystem.Dims
 import kurumi.unshackle.core.designsystem.ErrorState
@@ -171,7 +172,7 @@ private fun TitleInfo(
 ) {
     val palette = LocalPalette.current
     val runtime = title.runtime?.takeIf { it > 0 }
-        ?.let { stringResource(R.string.discover_title_runtime, it) }
+        ?.let(::formatDurationMinutes)
     val typeLabel = stringResource(
         if (title.isSeries) R.string.home_hero_series else R.string.home_hero_movie,
     )
