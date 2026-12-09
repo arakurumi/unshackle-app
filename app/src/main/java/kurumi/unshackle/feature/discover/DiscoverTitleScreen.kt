@@ -5,10 +5,14 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,6 +35,8 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
@@ -71,6 +77,8 @@ import kurumi.unshackle.core.designsystem.GlassBottomSheet
 import kurumi.unshackle.core.designsystem.GlassButton
 import kurumi.unshackle.core.designsystem.GlassIconButton
 import kurumi.unshackle.core.designsystem.GroupSurface
+import kurumi.unshackle.core.designsystem.Hairline
+import kurumi.unshackle.data.repository.DiscoveryRepository
 import kurumi.unshackle.core.designsystem.InsetHairline
 import kurumi.unshackle.core.designsystem.LocalPalette
 import kurumi.unshackle.core.designsystem.Radius
@@ -79,7 +87,9 @@ import kurumi.unshackle.core.designsystem.ShimmerBox
 import kurumi.unshackle.core.designsystem.Skeleton
 import kurumi.unshackle.core.designsystem.SkeletonText
 import kurumi.unshackle.core.designsystem.Space
+import kurumi.unshackle.core.designsystem.StatusBadge
 import kurumi.unshackle.domain.model.DiscoverOffer
+import kurumi.unshackle.domain.model.Tone
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -251,7 +261,6 @@ private fun OffersBlock(
     loading: Boolean,
     watchHeader: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
     val palette = LocalPalette.current
     Column(Modifier.padding(horizontal = Space.gutter)) {
         watchHeader()
@@ -270,8 +279,8 @@ private fun OffersBlock(
             )
             else -> GroupSurface {
                 offers.sortedBy { it.packageName.lowercase() }.forEachIndexed { index, offer ->
-                    if (index > 0) InsetHairline(leading = 64.dp)
-                    OfferRow(offer = offer, onClick = { openUrl(context, offer.url) })
+                    if (index > 0) InsetHairline()
+                    OfferRow(offer = offer)
                 }
             }
         }
@@ -378,7 +387,62 @@ private fun WatchRegionHeader(
 }
 
 @Composable
-private fun OfferRow(offer: DiscoverOffer, onClick: () -> Unit) {
+private fun OfferRow(offer: DiscoverOffer) {
+    val palette = LocalPalette.current
+    var expanded by rememberSaveable(offer.packageId) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { expanded = !expanded },
+    ) {
+        Row(
+            Modifier.padding(horizontal = Space.m, vertical = Space.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val icon = offer.iconUrl
+            if (icon != null) {
+                AsyncImage(
+                    model = icon,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+                )
+            } else {
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(palette.raised))
+            }
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    offer.packageName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    offerDetailLine(offer),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = palette.textTertiary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            OfferDetails(offer = offer)
+        }
+        Hairline(Modifier.padding(horizontal = Space.m))
+    }
+}
+
+@Composable
+private fun OfferDetails(offer: DiscoverOffer) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     var copied by remember(offer.url) { mutableStateOf(false) }
@@ -388,68 +452,137 @@ private fun OfferRow(offer: DiscoverOffer, onClick: () -> Unit) {
             copied = false
         }
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Space.m, vertical = Space.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val icon = offer.iconUrl
-        if (icon != null) {
-            AsyncImage(
-                model = icon,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+    Column(Modifier.fillMaxWidth()) {
+        Hairline(Modifier.padding(horizontal = Space.m))
+        Column(Modifier.padding(horizontal = Space.m).padding(top = Space.s)) {
+            OfferDetailRow(
+                label = stringResource(R.string.discover_offer_video_quality),
+                values = DiscoveryRepository.sortVideoQualities(offer.videoQualities),
             )
-        } else {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(palette.raised))
-        }
-        Spacer(Modifier.width(Space.s))
-        Column(Modifier.weight(1f)) {
-            Text(
-                offer.packageName,
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            OfferDetailRow(
+                label = stringResource(R.string.discover_offer_audio_quality),
+                values = offer.audioQualities,
             )
-            Text(
-                offer.monetization.map { monetizationLabel(it) }.joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.textTertiary,
+            OfferDetailRow(
+                label = stringResource(R.string.discover_offer_audio_languages),
+                values = offer.audioLanguages.map(::languageName).sorted(),
+            )
+            OfferDetailRow(
+                label = stringResource(R.string.discover_offer_subtitle_languages),
+                values = offer.subtitleLanguages.map(::languageName).sorted(),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(COPY_TOUCH_TARGET)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        context.copyToClipboard(offer.url, offer.packageName)
-                        copied = true
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(
-                        if (copied) R.string.action_copied else R.string.action_copy_link,
-                    ),
-                    tint = if (copied) palette.success else palette.textTertiary,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Spacer(Modifier.width(Space.xxs))
-            Icon(
-                Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = null,
-                tint = palette.textTertiary,
-                modifier = Modifier.size(16.dp),
+        Hairline(Modifier.padding(horizontal = Space.m, vertical = Space.s))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Space.m, vertical = Space.s),
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OfferActionButton(
+                text = stringResource(
+                    if (copied) R.string.action_copied else R.string.discover_offer_copy_link,
+                ),
+                icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                container = if (palette.isDark) palette.raised else palette.elevated,
+                contentColor = if (copied) palette.success else palette.textPrimary,
+                onClick = {
+                    context.copyToClipboard(offer.url, offer.packageName)
+                    copied = true
+                },
+                modifier = Modifier.weight(1f),
+            )
+            OfferActionButton(
+                text = stringResource(R.string.discover_offer_open),
+                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                container = palette.accent,
+                contentColor = palette.onAccent,
+                onClick = { openUrl(context, offer.url) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
+}
+
+@Composable
+private fun OfferActionButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    container: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
+        modifier = modifier
+            .heightIn(min = 34.dp)
+            .clip(shape)
+            .background(container)
+            .border(1.dp, LocalPalette.current.hairlineStrong, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Space.s),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OfferDetailRow(label: String, values: List<String>) {
+    val cleaned = values.map(String::trim).filter(String::isNotEmpty).distinct()
+    if (cleaned.isEmpty()) return
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary,
+        )
+        Spacer(Modifier.height(6.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            cleaned.forEach { value ->
+                StatusBadge(text = value, tone = Tone.NEUTRAL)
+            }
+        }
+    }
+}
+
+private fun offerDetailLine(offer: DiscoverOffer): String = buildList {
+    addAll(offer.monetization.map { monetizationLabelValue(it) })
+    offer.price?.let(::add)
+}.joinToString(" · ")
+
+private fun monetizationLabelValue(value: String): String = when (value) {
+    "FLATRATE" -> "Subscription"
+    "FREE" -> "Free"
+    "ADS" -> "Ads"
+    "RENT" -> "Rent"
+    "BUY" -> "Buy"
+    "CINEMA" -> "Cinema"
+    else -> value.lowercase().replaceFirstChar { it.uppercase() }
+}
+
+private fun languageName(code: String): String {
+    val locale = Locale.Builder().setLanguage(code).build()
+    val system = locale.getDisplayLanguage()
+    if (system.isNotBlank() && system != code) return system
+    return locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { code.uppercase(Locale.ROOT) }
 }
 
 private fun Context.copyToClipboard(text: String, label: String) {
@@ -458,7 +591,6 @@ private fun Context.copyToClipboard(text: String, label: String) {
 }
 
 private val REGION_CHIP_WIDTH = 104.dp
-private val COPY_TOUCH_TARGET = 32.dp
 
 @Composable
 private fun OfferRowSkeleton() {
@@ -478,16 +610,6 @@ private fun OfferRowSkeleton() {
         Spacer(Modifier.width(Space.s))
         ShimmerBox(Modifier.size(16.dp), RoundedCornerShape(Radius.xs))
     }
-}
-
-@Composable
-private fun monetizationLabel(value: String): String = when (value) {
-    "FLATRATE" -> stringResource(R.string.discover_offer_stream)
-    "FREE" -> stringResource(R.string.discover_offer_free)
-    "ADS" -> stringResource(R.string.discover_offer_ads)
-    "RENT" -> stringResource(R.string.discover_offer_rent)
-    "BUY" -> stringResource(R.string.discover_offer_buy)
-    else -> value.lowercase().replaceFirstChar { it.uppercase() }
 }
 
 private fun openUrl(context: Context, url: String) {

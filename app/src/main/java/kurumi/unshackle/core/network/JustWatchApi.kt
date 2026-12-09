@@ -81,6 +81,12 @@ query TitleDetail(${D}nodeId: ID!, ${D}country: Country!, ${D}language: Language
       }
       offers(country: ${D}country, platform: WEB, filter: {}) {
         monetizationType
+        presentationType
+        retailPrice(language: ${D}language)
+        currency
+        videoTechnology
+        audioLanguages
+        subtitleLanguages
         standardWebURL
         package { packageId clearName technicalName icon(profile: S100) }
       }
@@ -154,6 +160,12 @@ data class DetailNode(
 @Serializable
 data class OfferNode(
     val monetizationType: String? = null,
+    val presentationType: String? = null,
+    val retailPrice: String? = null,
+    val currency: String? = null,
+    val videoTechnology: List<String>? = null,
+    val audioLanguages: List<String>? = null,
+    val subtitleLanguages: List<String>? = null,
     val standardWebURL: String? = null,
     @SerialName("package")
     val packageInfo: PackageNode? = null,

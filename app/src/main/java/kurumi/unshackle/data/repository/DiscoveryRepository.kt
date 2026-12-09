@@ -168,37 +168,131 @@ class DiscoveryRepository @Inject constructor(
         )
     }
 
-    private fun List<OfferNode>.toOffers(): List<DiscoverOffer> {
-        val rank = listOf("FLATRATE", "FREE", "ADS", "RENT", "BUY")
-        val byPackage = LinkedHashMap<Int, DiscoverOffer>()
-        val sorted = filter { it.standardWebURL != null && it.packageInfo?.packageId != null }
-            .sortedBy { offer ->
-                val index = rank.indexOf(offer.monetizationType.orEmpty())
-                if (index == -1) rank.size else index
-            }
-        for (offer in sorted) {
-            val pkg = offer.packageInfo ?: continue
-            val packageId = pkg.packageId ?: continue
-            val url = offer.standardWebURL ?: continue
-            val monetization = offer.monetizationType ?: "FLATRATE"
-            val existing = byPackage[packageId]
-            if (existing != null) {
-                if (monetization !in existing.monetization) {
+    private fun List<OfferNode>.toOffers(): List<DiscoverOffer> = mergeOffers(this)
+
+    companion object {
+        fun mergeOffers(offers: List<OfferNode>): List<DiscoverOffer> {
+            val rank = listOf("FLATRATE", "FREE", "ADS", "RENT", "BUY")
+            val byPackage = LinkedHashMap<Int, DiscoverOffer>()
+            val sorted = offers.filter { it.standardWebURL != null && it.packageInfo?.packageId != null }
+                .sortedBy { offer ->
+                    val index = rank.indexOf(offer.monetizationType.orEmpty())
+                    if (index == -1) rank.size else index
+                }
+            for (offer in sorted) {
+                val pkg = offer.packageInfo ?: continue
+                val packageId = pkg.packageId ?: continue
+                val url = offer.standardWebURL ?: continue
+                val monetization = offer.monetizationType ?: "FLATRATE"
+                val existing = byPackage[packageId]
+                if (existing != null) {
                     byPackage[packageId] = existing.copy(
                         monetization = existing.monetization + monetization,
+                        price = existing.price ?: offer.priceLabel(),
+                        videoQualities = existing.videoQualities + offer.videoQualityLabels(),
+                        audioQualities = existing.audioQualities + offer.audioQualityLabels(),
+                        audioLanguages = existing.audioLanguages + offer.audioLanguages.orEmpty(),
+                        subtitleLanguages = existing.subtitleLanguages + offer.subtitleLanguages.orEmpty(),
                     )
+                    continue
                 }
-                continue
+                byPackage[packageId] = DiscoverOffer(
+                    url = url,
+                    packageId = packageId,
+                    packageName = pkg.clearName ?: pkg.technicalName ?: "Unknown",
+                    iconUrl = image(pkg.icon),
+                    monetization = listOf(monetization),
+                    price = offer.priceLabel(),
+                    videoQualities = offer.videoQualityLabels(),
+                    audioQualities = offer.audioQualityLabels(),
+                    audioLanguages = offer.audioLanguages.orEmpty(),
+                    subtitleLanguages = offer.subtitleLanguages.orEmpty(),
+                )
             }
-            byPackage[packageId] = DiscoverOffer(
-                url = url,
-                packageId = packageId,
-                packageName = pkg.clearName ?: pkg.technicalName ?: "Unknown",
-                iconUrl = image(pkg.icon),
-                monetization = listOf(monetization),
-            )
+            return byPackage.values.map { offer ->
+                offer.copy(
+                    monetization = offer.monetization.distinct(),
+                    videoQualities = offer.videoQualities.distinct(),
+                    audioQualities = offer.audioQualities.distinct(),
+                    audioLanguages = offer.audioLanguages.distinct(),
+                    subtitleLanguages = offer.subtitleLanguages.distinct(),
+                )
+            }
         }
-        return byPackage.values.toList()
+
+        private fun image(path: String?): String? = when {
+            path.isNullOrBlank() -> null
+            path.startsWith("http") -> path
+            else -> "https://images.justwatch.com" + path.replace(JPG_SUFFIX, WEBP_SUFFIX)
+        }
+
+        private fun OfferNode.priceLabel(): String? {
+            val value = retailPrice?.trim().orEmpty()
+            if (value.isEmpty()) return null
+            val code = currency?.trim().orEmpty()
+            if (code.isEmpty() || value.any { !it.isDigit() && it !in ". ," }) return value
+            return "$code $value"
+        }
+
+        private val RESOLUTION_RANK = mapOf("4K" to 4, "HD" to 3, "SD" to 2)
+
+        private fun OfferNode.videoQualityLabels(): List<String> = buildList {
+            presentationType?.trim()?.takeIf(String::isNotEmpty)?.let { type ->
+                val label = when (type.uppercase(Locale.ROOT)) {
+                    "SD" -> "SD"
+                    "HD" -> "HD"
+                    "_4K", "4K" -> "4K"
+                    "CANVAS" -> null
+                    else -> readableLabel(type)
+                }
+                label?.let(::add)
+            }
+            videoTechnology.orEmpty().forEach { tech ->
+                val label = when (tech.uppercase(Locale.ROOT)) {
+                    "DOLBY_VISION" -> "Dolby Vision"
+                    "HDR10_PLUS" -> "HDR10+"
+                    "HDR10" -> "HDR10"
+                    "HLG" -> "HLG"
+                    else -> readableLabel(tech)
+                }
+                label?.let(::add)
+            }
+        }
+
+        private fun readableLabel(value: String): String? =
+            value.replace('_', ' ')
+                .lowercase(Locale.ROOT)
+                .replaceFirstChar { it.uppercase() }
+                .trim()
+                .takeIf(String::isNotEmpty)
+
+        fun sortVideoQualities(values: List<String>): List<String> {
+            val cleaned = values.map(String::trim).filter(String::isNotEmpty).distinct()
+            val resolutions = cleaned.filter { it in RESOLUTION_RANK }.sortedByDescending { RESOLUTION_RANK[it] }
+            val extras = cleaned.filterNot { it in RESOLUTION_RANK }
+            return resolutions + extras
+        }
+
+        private fun OfferNode.audioQualityLabels(): List<String> = buildList {
+            videoTechnology.orEmpty().forEach { tech ->
+                val label = when (tech.uppercase(Locale.ROOT)) {
+                    "DOLBY_ATMOS" -> "Dolby Atmos"
+                    "DOLBY_DIGITAL_PLUS" -> "Dolby Digital Plus"
+                    "DOLBY_DIGITAL" -> "Dolby Digital"
+                    "DTS_X" -> "DTS:X"
+                    "DTS_HD_MA" -> "DTS-HD MA"
+                    else -> return@forEach
+                }
+                add(label)
+            }
+        }
+
+        private const val DEFAULT_REGION = "US"
+        private const val JPG_SUFFIX = ".jpg"
+        private const val WEBP_SUFFIX = ".webp"
+        private const val LIST_TTL = 6 * 60 * 60_000L
+        private const val SEARCH_TTL = 10 * 60_000L
+        private const val DETAIL_TTL = 60 * 60_000L
     }
 
     private fun titlesBody(
@@ -217,20 +311,5 @@ class DiscoveryRepository @Inject constructor(
         }
     }
 
-    private fun image(path: String?): String? = when {
-        path.isNullOrBlank() -> null
-        path.startsWith("http") -> path
-        else -> "https://images.justwatch.com" + path.replace(JPG_SUFFIX, WEBP_SUFFIX)
-    }
-
     private fun fresh(at: Long, ttl: Long) = System.currentTimeMillis() - at < ttl
-
-    private companion object {
-        const val DEFAULT_REGION = "US"
-        const val JPG_SUFFIX = ".jpg"
-        const val WEBP_SUFFIX = ".webp"
-        const val LIST_TTL = 6 * 60 * 60_000L
-        const val SEARCH_TTL = 10 * 60_000L
-        const val DETAIL_TTL = 60 * 60_000L
-    }
 }

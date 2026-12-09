@@ -21,6 +21,11 @@ data class DiscoverOffer(
     val packageName: String,
     val iconUrl: String?,
     val monetization: List<String>,
+    val price: String?,
+    val videoQualities: List<String>,
+    val audioQualities: List<String>,
+    val audioLanguages: List<String>,
+    val subtitleLanguages: List<String>,
 )
 
 data class DiscoverTitleDetail(

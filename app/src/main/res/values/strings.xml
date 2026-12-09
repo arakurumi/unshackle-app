@@ -401,9 +401,10 @@
     <string name="discover_title_synopsis">Synopsis</string>
     <string name="discover_title_production_country">Production country</string>
     <string name="settings_theme_auto">Auto</string>
-    <string name="discover_offer_stream">Stream</string>
-    <string name="discover_offer_free">Free</string>
-    <string name="discover_offer_ads">Ads</string>
-    <string name="discover_offer_rent">Rent</string>
-    <string name="discover_offer_buy">Buy</string>
+    <string name="discover_offer_video_quality">Video quality</string>
+    <string name="discover_offer_audio_quality">Audio quality</string>
+    <string name="discover_offer_audio_languages">Audio languages</string>
+    <string name="discover_offer_subtitle_languages">Subtitle languages</string>
+    <string name="discover_offer_open">Open on JustWatch</string>
+    <string name="discover_offer_copy_link">Copy link</string>
 </resources>
