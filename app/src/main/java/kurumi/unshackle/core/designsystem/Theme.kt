@@ -318,7 +318,7 @@ private fun systemReduceMotion(): Boolean {
                 disabled = !ValueAnimator.areAnimatorsEnabled()
             }
         }
-        runCatching {
+        try {
             context.contentResolver.registerContentObserver(
                 android.provider.Settings.Global.getUriFor(
                     android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -326,8 +326,16 @@ private fun systemReduceMotion(): Boolean {
                 false,
                 observer,
             )
+        } catch (_: SecurityException) {
+            // Best effort: the initial animator state is still applied.
         }
-        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
+        onDispose {
+            try {
+                context.contentResolver.unregisterContentObserver(observer)
+            } catch (_: IllegalArgumentException) {
+                // Already unregistered.
+            }
+        }
     }
     return disabled
 }

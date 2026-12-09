@@ -1,5 +1,6 @@
 package kurumi.unshackle.feature.discover
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -617,7 +618,11 @@ private fun OfferRowSkeleton() {
 }
 
 private fun openUrl(context: Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        // No browser or app can handle this link.
+    }
 }
 
 @Composable

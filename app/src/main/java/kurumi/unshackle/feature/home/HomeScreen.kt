@@ -64,6 +64,7 @@ import kurumi.unshackle.core.common.formatDurationMinutes
 import kurumi.unshackle.core.designsystem.rememberBlurredArtwork
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kurumi.unshackle.domain.model.StreamingChart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 private val PosterWidth = 112.dp
@@ -226,7 +227,11 @@ private fun HeroCarousel(
                 while (true) {
                     delay(HERO_INTERVAL_MS)
                     val next = (pager.currentPage + 1) % items.size
-                    runCatching { pager.animateScrollToPage(next) }
+                    try {
+                        pager.animateScrollToPage(next)
+                    } catch (_: CancellationException) {
+                        // A manual swipe superseded the auto-advance.
+                    }
                 }
             }
             Box(

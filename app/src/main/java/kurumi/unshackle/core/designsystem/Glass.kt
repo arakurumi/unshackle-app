@@ -70,7 +70,7 @@ fun GlassSurface(
         .then(
             if (glass) {
                 Modifier.drawBackdrop(
-                    backdrop = backdrop!!,
+                    backdrop = backdrop,
                     shape = { shape },
                     effects = { blur(blurRadius.toPx()) },
                     highlight = { Highlight.Default },

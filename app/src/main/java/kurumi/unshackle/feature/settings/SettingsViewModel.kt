@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.IOException
 import javax.inject.Inject
 
 data class MaintenanceOp(
@@ -116,15 +117,17 @@ class SettingsViewModel @Inject constructor(
         _state.update { it.copy(remote = value, saved = false) }
         if (!settingsRepository.isConfigured()) return
         viewModelScope.launch {
-            runCatching {
+            try {
                 settingsRepository.saveConnection(
                     settingsRepository.currentBaseUrl(),
                     settingsRepository.currentApiKey(),
                     value,
                 )
+                loadServerInfo()
+                refreshHealth()
+            } catch (_: IOException) {
+                // Keep the previous remote; the field still holds the typed value.
             }
-            loadServerInfo()
-            refreshHealth()
         }
     }
 
