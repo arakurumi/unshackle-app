@@ -218,13 +218,15 @@ class DiscoveryRepository @Inject constructor(
     private fun image(path: String?): String? = when {
         path.isNullOrBlank() -> null
         path.startsWith("http") -> path
-        else -> "https://images.justwatch.com$path"
+        else -> "https://images.justwatch.com" + path.replace(JPG_SUFFIX, WEBP_SUFFIX)
     }
 
     private fun fresh(at: Long, ttl: Long) = System.currentTimeMillis() - at < ttl
 
     private companion object {
         const val DEFAULT_REGION = "US"
+        const val JPG_SUFFIX = ".jpg"
+        const val WEBP_SUFFIX = ".webp"
         const val LIST_TTL = 6 * 60 * 60_000L
         const val SEARCH_TTL = 10 * 60_000L
         const val DETAIL_TTL = 60 * 60_000L
