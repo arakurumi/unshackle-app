@@ -3,7 +3,11 @@ package kurumi.unshackle.data.repository
 import kurumi.unshackle.core.common.AppError
 import kurumi.unshackle.core.common.AppResult
 import kurumi.unshackle.core.common.safeApiCall
+import kurumi.unshackle.core.network.ChartTitleNode
 import kurumi.unshackle.core.network.ContentNode
+import kurumi.unshackle.core.network.HomeModuleNode
+import kurumi.unshackle.core.network.HomeModulesApi
+import kurumi.unshackle.core.network.HomeModulesQuery
 import kurumi.unshackle.core.network.DetailNode
 import kurumi.unshackle.core.network.JustWatchApi
 import kurumi.unshackle.core.network.JustWatchQueries
@@ -13,6 +17,7 @@ import kurumi.unshackle.core.network.TitlesEnvelope
 import kurumi.unshackle.domain.model.DiscoverOffer
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kurumi.unshackle.domain.model.DiscoverTitleDetail
+import kurumi.unshackle.domain.model.StreamingChart
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -26,10 +31,13 @@ import javax.inject.Singleton
 @Singleton
 class DiscoveryRepository @Inject constructor(
     private val api: JustWatchApi,
+    private val homeApi: HomeModulesApi,
 ) {
     private data class ListEntry(val at: Long, val value: List<DiscoverTitle>)
     private data class DetailEntry(val at: Long, val value: DiscoverTitleDetail)
+    private data class ChartEntry(val at: Long, val value: List<StreamingChart>)
 
+    private val chartCache = HashMap<String, ChartEntry>()
     private val listCache = HashMap<String, ListEntry>()
     private val detailCache = HashMap<String, DetailEntry>()
 
@@ -49,6 +57,44 @@ class DiscoveryRepository @Inject constructor(
 
     suspend fun trendingSeries(): AppResult<List<DiscoverTitle>> =
         list(country(), objectType = "SHOW", trending = true)
+
+    suspend fun dailyCharts(): AppResult<List<StreamingChart>> {
+        val country = country()
+        val key = "daily:$country"
+        chartCache[key]?.takeIf { fresh(it.at, LIST_TTL) }?.let { return AppResult.Success(it.value) }
+        return safeApiCall {
+            val envelope = homeApi.homeModules(
+                buildJsonObject {
+                    put("operationName", HomeModulesQuery.OPERATION)
+                    put("query", HomeModulesQuery.QUERY)
+                    putJsonObject("variables") {
+                        put("platform", "WEB")
+                        put("includeUnreleasedEpisodes", false)
+                        put("excludeTextRecommendationTitle", false)
+                        put("includeStandaloneModules", false)
+                        put("withPastEvents", true)
+                        put("withOffers", true)
+                        put("fullPath", "/")
+                        put("site", "www")
+                        put("country", country)
+                        put("language", "en")
+                        put("locale", "en-$country")
+                        putJsonObject("watchNowFilter") {
+                            putJsonArray("packages") { }
+                            put("withFallback", true)
+                        }
+                        putJsonArray("packages") { }
+                    }
+                },
+            )
+            envelope.errors?.firstOrNull()?.message?.let {
+                throw AppError.InvalidResponse(serverMessage = it)
+            }
+            val charts = envelope.data?.urlV2?.node?.modules.orEmpty().charts()
+            chartCache[key] = ChartEntry(System.currentTimeMillis(), charts)
+            charts
+        }
+    }
 
     suspend fun search(query: String): AppResult<List<DiscoverTitle>> {
         val trimmed = query.trim()
@@ -236,6 +282,7 @@ class DiscoveryRepository @Inject constructor(
 
         private val RESOLUTION_RANK = mapOf("4K" to 4, "HD" to 3, "SD" to 2)
 
+
         private fun OfferNode.videoQualityLabels(): List<String> = buildList {
             presentationType?.trim()?.takeIf(String::isNotEmpty)?.let { type ->
                 val label = when (type.uppercase(Locale.ROOT)) {
@@ -266,6 +313,39 @@ class DiscoveryRepository @Inject constructor(
                 .trim()
                 .takeIf(String::isNotEmpty)
 
+        internal fun List<HomeModuleNode>.charts(): List<StreamingChart> {
+            val chart = firstOrNull { it.type == CHART_MODULE } ?: return emptyList()
+            return chart.packagesWithTitles.orEmpty().mapNotNull { entry ->
+                val pkg = entry.packageInfo ?: return@mapNotNull null
+                val name = pkg.clearName?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                val titles = entry.titlesWithTrend.orEmpty()
+                    .mapNotNull { it.title?.toChartTitle() }
+                if (titles.isEmpty()) return@mapNotNull null
+                StreamingChart(
+                    packageName = name,
+                    packageIcon = image(pkg.icon),
+                    titles = titles.take(CHART_TITLES),
+                )
+            }
+        }
+
+        private fun ChartTitleNode.toChartTitle(): DiscoverTitle? {
+            val content = content ?: return null
+            if (id.isBlank()) return null
+            return DiscoverTitle(
+                id = id,
+                objectType = objectType,
+                title = content.title?.takeIf(String::isNotBlank) ?: return null,
+                year = content.originalReleaseYear,
+                posterUrl = image(content.posterUrl),
+                backdropUrl = image(content.backdrops?.firstOrNull()?.backdropUrl),
+                genres = content.genres.orEmpty().mapNotNull { it.translation?.takeIf(String::isNotBlank) },
+                synopsis = content.shortDescription?.takeIf(String::isNotBlank),
+                productionCountries = content.productionCountries.orEmpty().filter(String::isNotBlank),
+                runtime = content.runtime,
+            )
+        }
+
         fun sortVideoQualities(values: List<String>): List<String> {
             val cleaned = values.map(String::trim).filter(String::isNotEmpty).distinct()
             val resolutions = cleaned.filter { it in RESOLUTION_RANK }.sortedByDescending { RESOLUTION_RANK[it] }
@@ -287,6 +367,8 @@ class DiscoveryRepository @Inject constructor(
             }
         }
 
+        private const val CHART_MODULE = "MAIN_TOP_3_PER_PACKAGE_TODAY"
+        private const val CHART_TITLES = 3
         private const val DEFAULT_REGION = "US"
         private const val JPG_SUFFIX = ".jpg"
         private const val WEBP_SUFFIX = ".webp"

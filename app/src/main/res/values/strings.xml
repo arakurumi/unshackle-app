@@ -354,7 +354,7 @@
     <string name="settings_dir_cache">Cache</string>
     <string name="settings_server_dirs_note">These paths are on the server, not on the Android device.</string>
     <string name="settings_about_title">About</string>
-    <string name="settings_about_version">App version</string>
+    <string name="settings_about_version">Version</string>
     <string name="settings_about_license">License</string>
 
     <string name="nav_home">Home</string>
@@ -383,7 +383,8 @@
     <string name="kind_keys">Keys</string>
 
     <string name="home_view_details">View details</string>
-    <string name="home_section_trending_movies">Trending Movies</string>
+    <string name="home_section_charts">Today\'s streaming charts</string>
+  <string name="home_section_trending_movies">Trending Movies</string>
     <string name="home_section_trending_series">Trending Series</string>
     <string name="home_discovery_empty">Nothing to show here yet.</string>
     <string name="home_hero_movie">Movie</string>
@@ -405,6 +406,6 @@
     <string name="discover_offer_audio_quality">Audio quality</string>
     <string name="discover_offer_audio_languages">Audio languages</string>
     <string name="discover_offer_subtitle_languages">Subtitle languages</string>
-    <string name="discover_offer_open">Open on JustWatch</string>
-    <string name="discover_offer_copy_link">Copy link</string>
+    <string name="discover_offer_open">Open</string>
+    <string name="discover_offer_copy_link">Copy</string>
 </resources>

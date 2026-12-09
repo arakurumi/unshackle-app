@@ -63,9 +63,11 @@ import kurumi.unshackle.core.designsystem.Space
 import kurumi.unshackle.core.common.formatDurationMinutes
 import kurumi.unshackle.core.designsystem.rememberBlurredArtwork
 import kurumi.unshackle.domain.model.DiscoverTitle
+import kurumi.unshackle.domain.model.StreamingChart
 import kotlinx.coroutines.delay
 
 private val PosterWidth = 112.dp
+private val ChartPosterHeight = 58.dp
 
 private val HeroHeight = 492.dp
 private val HeroCorner = 28.dp
@@ -146,6 +148,13 @@ fun HomeScreen(
                 PosterSection(
                     title = stringResource(R.string.home_section_trending_series),
                     items = state.trendingSeries,
+                    loading = state.discoveryLoading,
+                    onOpen = onOpenDiscoverTitle,
+                )
+            }
+            item(key = "streaming-charts") {
+                StreamingChartsSection(
+                    charts = state.charts,
                     loading = state.discoveryLoading,
                     onOpen = onOpenDiscoverTitle,
                 )
@@ -372,6 +381,149 @@ private fun HeroMetaRow(item: DiscoverTitle) {
 }
 
 @Composable
+private fun StreamingChartsSection(
+    charts: List<StreamingChart>,
+    loading: Boolean,
+    onOpen: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    if (charts.isEmpty() && !loading) return
+    val pager = rememberPagerState(pageCount = { charts.size.coerceAtLeast(1) })
+    Column(Modifier.padding(top = Space.xl)) {
+        Text(
+            stringResource(R.string.home_section_charts),
+            style = MaterialTheme.typography.headlineMedium,
+            color = palette.textPrimary,
+            modifier = Modifier.padding(horizontal = Space.gutter),
+        )
+        Spacer(Modifier.height(Space.s))
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(horizontal = Space.gutter),
+            pageSpacing = Space.s,
+        ) { page ->
+            val chart = charts.getOrNull(page)
+            Column(Modifier.fillMaxWidth()) {
+                PlatformHeader(
+                    name = chart?.packageName,
+                    icon = chart?.packageIcon,
+                )
+                Spacer(Modifier.height(Space.s))
+                if (chart == null) {
+                    ChartRowSkeleton()
+                } else {
+                    chart.titles.forEachIndexed { index, item ->
+                        ChartTitleCard(item = item, onOpen = onOpen)
+                        if (index != chart.titles.lastIndex) {
+                            Spacer(Modifier.height(Space.xs))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlatformHeader(name: String?, icon: String?) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon == null) {
+            ShimmerBox(Modifier.size(20.dp), RoundedCornerShape(5.dp))
+        } else {
+            CoverImage(
+                url = icon,
+                modifier = Modifier.size(20.dp),
+                shape = RoundedCornerShape(5.dp),
+            )
+        }
+        Spacer(Modifier.width(Space.xs))
+        if (name == null) {
+            SkeletonText(MaterialTheme.typography.titleMedium, widths = listOf(0.35f))
+        } else {
+            Text(
+                name,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChartTitleCard(
+    item: DiscoverTitle,
+    onOpen: (String) -> Unit,
+) {
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(Radius.sm)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.raised)
+            .clickable(role = Role.Button) { onOpen(item.id) }
+            .padding(Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CoverImage(
+            url = item.posterUrl,
+            modifier = Modifier.height(ChartPosterHeight).aspectRatio(2f / 3f),
+            contentDescription = item.title,
+            shape = RoundedCornerShape(Radius.xs),
+        )
+        Spacer(Modifier.width(Space.s))
+        Column(Modifier.weight(1f)) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                item.year?.toString().orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textTertiary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChartRowSkeleton() {
+    Column(Modifier.fillMaxWidth()) {
+        repeat(3) { index ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 62.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShimmerBox(
+                    Modifier.height(ChartPosterHeight).aspectRatio(2f / 3f),
+                    RoundedCornerShape(Radius.xs),
+                )
+                Spacer(Modifier.width(Space.s))
+                Column(Modifier.weight(1f)) {
+                    SkeletonText(MaterialTheme.typography.bodyMedium, widths = listOf(0.6f))
+                    Spacer(Modifier.height(4.dp))
+                    SkeletonText(MaterialTheme.typography.labelSmall, widths = listOf(0.18f))
+                }
+            }
+            if (index != 2) Spacer(Modifier.height(Space.xs))
+        }
+    }
+}
+
+@Composable
 private fun PosterSection(
     title: String,
     items: List<DiscoverTitle>,
@@ -403,7 +555,11 @@ private fun PosterSection(
                 items(Skeleton.posterCards) { PosterSkeleton() }
             } else {
                 items(items, key = { it.id }) { item ->
-                    PosterCard(item = item, onOpen = onOpen)
+                    PosterCard(
+                        item = item,
+                        onOpen = onOpen,
+                        modifier = Modifier.width(PosterWidth),
+                    )
                 }
             }
         }
@@ -411,12 +567,14 @@ private fun PosterSection(
 }
 
 @Composable
-private fun PosterCard(item: DiscoverTitle, onOpen: (String) -> Unit) {
+private fun PosterCard(
+    item: DiscoverTitle,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalPalette.current
     Column(
-        Modifier
-            .width(PosterWidth)
-            .clickable(role = Role.Button) { onOpen(item.id) },
+        modifier.clickable(role = Role.Button) { onOpen(item.id) },
     ) {
         CoverImage(
             url = item.posterUrl,

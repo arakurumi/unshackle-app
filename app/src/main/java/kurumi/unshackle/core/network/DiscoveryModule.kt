@@ -40,4 +40,17 @@ object DiscoveryModule {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(JustWatchApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideHomeModulesApi(
+        json: Json,
+        @Named("discovery") client: OkHttpClient,
+    ): HomeModulesApi =
+        Retrofit.Builder()
+            .baseUrl("https://apis.justwatch.com/")
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(HomeModulesApi::class.java)
 }

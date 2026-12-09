@@ -15,6 +15,12 @@ data class DiscoverTitle(
     val isSeries: Boolean get() = objectType.equals("SHOW", ignoreCase = true)
 }
 
+data class StreamingChart(
+    val packageName: String,
+    val packageIcon: String?,
+    val titles: List<DiscoverTitle>,
+)
+
 data class DiscoverOffer(
     val url: String,
     val packageId: Int,

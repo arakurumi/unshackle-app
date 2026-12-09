@@ -12,6 +12,7 @@ import kurumi.unshackle.data.repository.TrackingRepository
 import kurumi.unshackle.data.repository.UnshackleRepository
 import kurumi.unshackle.domain.model.DiscoverTitle
 import kurumi.unshackle.domain.model.Health
+import kurumi.unshackle.domain.model.StreamingChart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -36,6 +37,7 @@ data class HomeUiState(
     val popularMovies: List<DiscoverTitle> = emptyList(),
     val trendingSeries: List<DiscoverTitle> = emptyList(),
     val popularSeries: List<DiscoverTitle> = emptyList(),
+    val charts: List<StreamingChart> = emptyList(),
 )
 
 @HiltViewModel
@@ -86,6 +88,7 @@ class HomeViewModel @Inject constructor(
         loadDiscovery()
     }
 
+
     private fun loadDiscovery() {
         if (discoveryJob?.isActive == true) return
         discoveryJob = viewModelScope.launch {
@@ -95,11 +98,13 @@ class HomeViewModel @Inject constructor(
                 val popularMovies = async { discoveryRepository.popularMovies() }
                 val trendingSeries = async { discoveryRepository.trendingSeries() }
                 val popularSeries = async { discoveryRepository.popularSeries() }
+                val charts = async { discoveryRepository.dailyCharts() }
 
                 val tm = trendingMovies.await()
                 val pm = popularMovies.await()
                 val ts = trendingSeries.await()
                 val ps = popularSeries.await()
+                val chartList = charts.await().getOrNull().orEmpty()
                 lastDiscoveryAt = System.currentTimeMillis()
 
                 _state.update { current ->
@@ -110,6 +115,7 @@ class HomeViewModel @Inject constructor(
                         popularMovies = pm.getOrNull().orEmpty(),
                         trendingSeries = ts.getOrNull().orEmpty(),
                         popularSeries = ps.getOrNull().orEmpty(),
+                        charts = chartList,
                         discoveryError = if (pm is AppResult.Failure && ps is AppResult.Failure) {
                             pm.error
                         } else {
