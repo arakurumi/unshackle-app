@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,12 +84,15 @@ import kurumi.unshackle.core.designsystem.Space
 import kurumi.unshackle.core.designsystem.displayMessage
 import kurumi.unshackle.domain.model.EnvCheck
 import kurumi.unshackle.domain.model.ThemeMode
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pendingClear by remember { mutableStateOf<String?>(null) }
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -455,6 +459,12 @@ fun SettingsScreen(
                 Column(Modifier.padding(Space.m)) {
                     LabelValueRow(stringResource(R.string.settings_about_version), BuildConfig.VERSION_NAME)
                     LabelValueRow(stringResource(R.string.settings_about_license), "GPL-3.0")
+                    UpdateRow(
+                        updateState = updateState,
+                        onCheck = updateViewModel::check,
+                        onDownload = updateViewModel::download,
+                        onInstall = updateViewModel::install,
+                    )
                 }
             }
         }
@@ -476,6 +486,72 @@ fun SettingsScreen(
                 pendingClear = null
             },
         )
+    }
+}
+
+@Composable
+private fun UpdateRow(
+    updateState: UpdateUiState,
+    onCheck: () -> Unit,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    if (updateState.unsupported) {
+        Text(
+            stringResource(R.string.settings_update_debug_unavailable),
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.textTertiary,
+            modifier = Modifier.padding(top = Space.s),
+        )
+        return
+    }
+    val phase = updateState.phase
+    val action = when (phase) {
+        UpdatePhase.Idle, UpdatePhase.UpToDate -> onCheck
+        is UpdatePhase.Available -> onDownload
+        is UpdatePhase.Ready -> onInstall
+        is UpdatePhase.Failed -> onCheck
+        UpdatePhase.Checking, is UpdatePhase.Downloading -> null
+    }
+    val label = when (phase) {
+        UpdatePhase.Idle -> stringResource(R.string.settings_update_check)
+        UpdatePhase.Checking -> stringResource(R.string.settings_update_check)
+        UpdatePhase.UpToDate -> stringResource(R.string.settings_update_up_to_date)
+        is UpdatePhase.Available -> stringResource(R.string.settings_update_available, phase.version)
+        is UpdatePhase.Downloading -> if (phase.progress > 0f) {
+            stringResource(R.string.settings_update_downloading, (phase.progress * 100).roundToInt())
+        } else {
+            stringResource(R.string.settings_update_download)
+        }
+        is UpdatePhase.Ready -> stringResource(R.string.settings_update_install)
+        is UpdatePhase.Failed -> phase.error.displayMessage()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Space.s)
+            .then(
+                if (action != null) Modifier.clickable(role = Role.Button, onClick = action)
+                else Modifier,
+            )
+            .padding(vertical = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (action != null) palette.accent else palette.textTertiary,
+            modifier = Modifier.weight(1f),
+        )
+        if (phase is UpdatePhase.Downloading && phase.progress > 0f) {
+            LinearProgressIndicator(
+                progress = { phase.progress },
+                modifier = Modifier.width(72.dp),
+                color = palette.accent,
+                trackColor = palette.hairline,
+            )
+        }
     }
 }
 

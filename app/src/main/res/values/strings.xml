@@ -354,6 +354,16 @@
     <string name="settings_dir_cache">Cache</string>
     <string name="settings_server_dirs_note">These paths are on the server, not on the Android device.</string>
     <string name="settings_about_title">About</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_up_to_date">Up to date</string>
+    <string name="settings_update_available">Version %1$s available</string>
+    <string name="settings_update_download">Download</string>
+    <string name="settings_update_downloading">Downloading %1$d%%</string>
+    <string name="settings_update_install">Install</string>
+    <string name="settings_update_installing">Verify and install</string>
+    <string name="settings_update_failed">Update failed: %1$s</string>
+    <string name="settings_update_permission">Allow installing updates for Unshackle</string>
+    <string name="settings_update_debug_unavailable">Updates are only available for release builds</string>
     <string name="settings_about_version">Version</string>
     <string name="settings_about_license">License</string>
 
