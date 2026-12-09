@@ -253,11 +253,10 @@ private fun TitleInfo(
 }
 
 private fun countryName(code: String): String {
-    val country = Locale.Builder().setRegion(code).build()
+    val country = runCatching { Locale.Builder().setRegion(code).build() }.getOrNull() ?: return code
     val system = country.getDisplayCountry()
     if (system.isNotBlank() && system != code) return system
-    val fallback = country.getDisplayCountry(Locale.ENGLISH)
-    return fallback.ifBlank { code }
+    return country.getDisplayCountry(Locale.ENGLISH).ifBlank { code }
 }
 
 @Composable
@@ -477,7 +476,6 @@ private fun OfferDetails(offer: DiscoverOffer) {
                 values = offer.subtitleLanguages.map(::languageName).sorted(),
             )
         }
-        Hairline(Modifier.padding(horizontal = Space.m, vertical = Space.s))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -584,7 +582,8 @@ private fun monetizationLabelValue(value: String): String = when (value) {
 }
 
 private fun languageName(code: String): String {
-    val locale = Locale.Builder().setLanguage(code).build()
+    val locale = runCatching { Locale.Builder().setLanguage(code).build() }.getOrNull()
+        ?: return code.uppercase(Locale.ROOT)
     val system = locale.getDisplayLanguage()
     if (system.isNotBlank() && system != code) return system
     return locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { code.uppercase(Locale.ROOT) }
