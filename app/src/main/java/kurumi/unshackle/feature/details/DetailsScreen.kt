@@ -877,15 +877,6 @@ private fun EpisodeSheet(
                     color = palette.textTertiary,
                 )
             }
-            Text(
-                stringResource(R.string.details_done),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.accent,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.xs))
-                    .clickable(role = Role.Button, onClick = onDismiss)
-                    .padding(8.dp),
-            )
         }
         Spacer(Modifier.height(Space.s))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {

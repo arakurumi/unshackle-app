@@ -604,20 +604,7 @@ private fun EnvRow(check: EnvCheck) {
 @Composable
 private fun DirectoryLine(label: String, value: String) {
     if (value.isBlank()) return
-    val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textTertiary,
-            modifier = Modifier.width(80.dp).padding(top = 2.dp),
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-            color = palette.textSecondary,
-        )
-    }
+    LabelValueRow(label = label, value = value, mono = true)
 }
 
 @Composable
