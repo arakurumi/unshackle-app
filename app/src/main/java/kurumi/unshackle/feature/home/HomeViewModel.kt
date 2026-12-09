@@ -99,18 +99,20 @@ class HomeViewModel @Inject constructor(
                 val trendingSeries = async { discoveryRepository.trendingSeries() }
                 val popularSeries = async { discoveryRepository.popularSeries() }
                 val charts = async { discoveryRepository.dailyCharts() }
+                val hero = async { discoveryRepository.heroTitles() }
 
                 val tm = trendingMovies.await()
                 val pm = popularMovies.await()
                 val ts = trendingSeries.await()
                 val ps = popularSeries.await()
                 val chartList = charts.await().getOrNull().orEmpty()
+                val heroList = hero.await().getOrNull().orEmpty()
                 lastDiscoveryAt = System.currentTimeMillis()
 
                 _state.update { current ->
                     current.copy(
                         discoveryLoading = false,
-                        hero = buildHero(pm.getOrNull(), ps.getOrNull()),
+                        hero = heroList,
                         trendingMovies = tm.getOrNull().orEmpty(),
                         popularMovies = pm.getOrNull().orEmpty(),
                         trendingSeries = ts.getOrNull().orEmpty(),
@@ -145,22 +147,6 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
-    }
-
-    private fun buildHero(
-        movies: List<DiscoverTitle>?,
-        shows: List<DiscoverTitle>?,
-    ): List<DiscoverTitle> {
-        val movieList = movies.orEmpty().take(8)
-        val showList = shows.orEmpty().take(8)
-        val merged = buildList {
-            val size = maxOf(movieList.size, showList.size)
-            for (index in 0 until size) {
-                showList.getOrNull(index)?.let(::add)
-                movieList.getOrNull(index)?.let(::add)
-            }
-        }
-        return merged.distinctBy { it.id }.take(8)
     }
 
     private fun stale(at: Long, ttl: Long) = System.currentTimeMillis() - at > ttl

@@ -38,6 +38,7 @@ class DiscoveryRepository @Inject constructor(
     private data class ChartEntry(val at: Long, val value: List<StreamingChart>)
 
     private val chartCache = HashMap<String, ChartEntry>()
+    private val heroListCache = HashMap<String, ListEntry>()
     private val listCache = HashMap<String, ListEntry>()
     private val detailCache = HashMap<String, DetailEntry>()
 
@@ -57,6 +58,37 @@ class DiscoveryRepository @Inject constructor(
 
     suspend fun trendingSeries(): AppResult<List<DiscoverTitle>> =
         list(country(), objectType = "SHOW", trending = true)
+
+    suspend fun heroTitles(): AppResult<List<DiscoverTitle>> {
+        val country = country()
+        val key = "hero:$country"
+        heroListCache[key]?.takeIf { fresh(it.at, LIST_TTL) }?.let { return AppResult.Success(it.value) }
+        return safeApiCall {
+            val movies = api.popularTitles(
+                titlesBody(
+                    country = country,
+                    query = JustWatchQueries.TRENDING,
+                    filter = buildJsonObject {
+                        putJsonArray("objectTypes") { add("MOVIE") }
+                    },
+                    first = HERO_PER_TYPE,
+                ),
+            ).titles()
+            val shows = api.popularTitles(
+                titlesBody(
+                    country = country,
+                    query = JustWatchQueries.TRENDING,
+                    filter = buildJsonObject {
+                        putJsonArray("objectTypes") { add("SHOW") }
+                    },
+                    first = HERO_PER_TYPE,
+                ),
+            ).titles()
+            val merged = mergeHero(movies.take(HERO_PER_TYPE), shows.take(HERO_PER_TYPE))
+            heroListCache[key] = ListEntry(System.currentTimeMillis(), merged)
+            merged
+        }
+    }
 
     suspend fun dailyCharts(): AppResult<List<StreamingChart>> {
         val country = country()
@@ -160,7 +192,7 @@ class DiscoveryRepository @Inject constructor(
             filter = buildJsonObject {
                 putJsonArray("objectTypes") { add(objectType) }
             },
-            first = 24,
+            first = LIST_SIZE,
         )
         val result = safeApiCall {
             val titles = api.popularTitles(body).titles()
@@ -313,6 +345,17 @@ class DiscoveryRepository @Inject constructor(
                 .trim()
                 .takeIf(String::isNotEmpty)
 
+        internal fun mergeHero(
+            movies: List<DiscoverTitle>,
+            shows: List<DiscoverTitle>,
+        ): List<DiscoverTitle> = buildList {
+            val size = maxOf(movies.size, shows.size)
+            for (index in 0 until size) {
+                shows.getOrNull(index)?.let(::add)
+                movies.getOrNull(index)?.let(::add)
+            }
+        }.distinctBy { it.id }.take(HERO_PER_TYPE * 2)
+
         internal fun List<HomeModuleNode>.charts(): List<StreamingChart> {
             val chart = firstOrNull { it.type == CHART_MODULE } ?: return emptyList()
             return chart.packagesWithTitles.orEmpty().mapNotNull { entry ->
@@ -368,6 +411,9 @@ class DiscoveryRepository @Inject constructor(
         }
 
         private const val CHART_MODULE = "MAIN_TOP_3_PER_PACKAGE_TODAY"
+        const val LIST_SIZE = 16
+        private const val HERO_PER_TYPE = 4
+
         private const val CHART_TITLES = 3
         private const val DEFAULT_REGION = "US"
         private const val JPG_SUFFIX = ".jpg"
