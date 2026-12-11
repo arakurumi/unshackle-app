@@ -230,7 +230,6 @@ private fun HeroCarousel(
                     try {
                         pager.animateScrollToPage(next)
                     } catch (_: CancellationException) {
-                        // A manual swipe superseded the auto-advance.
                     }
                 }
             }

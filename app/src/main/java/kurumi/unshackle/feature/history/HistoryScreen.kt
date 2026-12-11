@@ -50,6 +50,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kurumi.unshackle.R
 import kurumi.unshackle.core.common.formatDateTime
+import kurumi.unshackle.core.designsystem.navigationBarContentPadding
 import kurumi.unshackle.core.designsystem.ButtonVariant
 import kurumi.unshackle.core.designsystem.ConfirmDialog
 import kurumi.unshackle.core.designsystem.EmptyState
@@ -63,6 +64,7 @@ import kurumi.unshackle.core.designsystem.LabelValueRow
 import kurumi.unshackle.core.designsystem.LocalPalette
 import kurumi.unshackle.core.designsystem.Dims
 import kurumi.unshackle.core.designsystem.Radius
+import kurumi.unshackle.core.designsystem.ScrollableStatePane
 import kurumi.unshackle.core.designsystem.StandardPageHeader
 import kurumi.unshackle.core.designsystem.SectionOverline
 import kurumi.unshackle.core.designsystem.ShimmerBox
@@ -137,26 +139,34 @@ fun HistoryScreen(
                     modifier = Modifier.padding(horizontal = Space.gutter),
                 )
 
-                state.loading && state.entries.isEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+                state.loading && state.entries.isEmpty() -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = navigationBarContentPadding(),
+                ) {
                     items(Skeleton.sample, key = { "skeleton-$it" }) {
                         HistorySkeleton()
                         Hairline(Modifier.padding(horizontal = Space.gutter))
                     }
                 }
 
-                state.entries.isEmpty() -> EmptyState(
-                    title = stringResource(
-                        if (state.serviceFilter != null) R.string.history_empty_filtered
-                        else R.string.history_empty_title,
-                    ),
-                    description = stringResource(
-                        if (state.serviceFilter != null) R.string.history_empty_filtered_body
-                        else R.string.history_empty_body,
-                    ),
-                    icon = Icons.Rounded.History,
-                )
+                state.entries.isEmpty() -> ScrollableStatePane {
+                    EmptyState(
+                        title = stringResource(
+                            if (state.serviceFilter != null) R.string.history_empty_filtered
+                            else R.string.history_empty_title,
+                        ),
+                        description = stringResource(
+                            if (state.serviceFilter != null) R.string.history_empty_filtered_body
+                            else R.string.history_empty_body,
+                        ),
+                        icon = Icons.Rounded.History,
+                    )
+                }
 
-                else -> LazyColumn(Modifier.fillMaxSize()) {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = navigationBarContentPadding(),
+                ) {
                     items(state.entries, key = { it.jobId }) { entry ->
                         HistoryRow(
                             entry = entry,

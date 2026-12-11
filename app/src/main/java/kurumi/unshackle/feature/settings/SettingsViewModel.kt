@@ -126,7 +126,6 @@ class SettingsViewModel @Inject constructor(
                 loadServerInfo()
                 refreshHealth()
             } catch (_: IOException) {
-                // Keep the previous remote; the field still holds the typed value.
             }
         }
     }

@@ -327,13 +327,11 @@ private fun systemReduceMotion(): Boolean {
                 observer,
             )
         } catch (_: SecurityException) {
-            // Best effort: the initial animator state is still applied.
         }
         onDispose {
             try {
                 context.contentResolver.unregisterContentObserver(observer)
             } catch (_: IllegalArgumentException) {
-                // Already unregistered.
             }
         }
     }

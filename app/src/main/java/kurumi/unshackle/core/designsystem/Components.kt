@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.asPaddingValues
@@ -126,6 +127,23 @@ fun navigationBarContentPadding(): PaddingValues = PaddingValues(
     bottom = Dims.navBar + Space.l + Space.xl +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
 )
+
+@Composable
+fun ScrollableStatePane(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = navigationBarContentPadding(),
+    ) {
+        item {
+            Box(Modifier.fillParentMaxHeight(), contentAlignment = Alignment.Center) {
+                content()
+            }
+        }
+    }
+}
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier, strong: Boolean = false) {

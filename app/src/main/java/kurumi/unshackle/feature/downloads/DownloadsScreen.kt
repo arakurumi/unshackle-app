@@ -65,8 +65,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kurumi.unshackle.R
 import kurumi.unshackle.core.designsystem.navigationBarContentPadding
+import kurumi.unshackle.core.designsystem.ScrollableStatePane
 import kurumi.unshackle.core.common.formatDateTime
-import kurumi.unshackle.core.common.formatEta
 import kurumi.unshackle.core.designsystem.ConfirmDialog
 import kurumi.unshackle.core.designsystem.EmptyState
 import kurumi.unshackle.core.designsystem.ErrorState
@@ -205,26 +205,34 @@ fun DownloadsScreen(
                     modifier = Modifier.padding(horizontal = Space.gutter),
                 )
 
-                state.loading && state.jobs.isEmpty() -> LazyColumn(Modifier.fillMaxSize().imePadding()) {
+                state.loading && state.jobs.isEmpty() -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().imePadding(),
+                    contentPadding = navigationBarContentPadding(),
+                ) {
                     items(Skeleton.sample, key = { "skeleton-$it" }) {
                         JobSkeleton()
                         Hairline(Modifier.padding(horizontal = Space.gutter))
                     }
                 }
 
-                state.jobs.isEmpty() -> EmptyState(
-                    title = stringResource(
-                        if (state.statusFilter != null || state.serviceFilter != null) R.string.downloads_empty_filtered
-                        else R.string.downloads_empty_title,
-                    ),
-                    description = stringResource(
-                        if (state.statusFilter != null || state.serviceFilter != null) R.string.downloads_empty_filtered_body
-                        else R.string.downloads_empty_body,
-                    ),
-                    icon = Icons.Rounded.Download,
-                )
+                state.jobs.isEmpty() -> ScrollableStatePane(Modifier.imePadding()) {
+                    EmptyState(
+                        title = stringResource(
+                            if (state.statusFilter != null || state.serviceFilter != null) R.string.downloads_empty_filtered
+                            else R.string.downloads_empty_title,
+                        ),
+                        description = stringResource(
+                            if (state.statusFilter != null || state.serviceFilter != null) R.string.downloads_empty_filtered_body
+                            else R.string.downloads_empty_body,
+                        ),
+                        icon = Icons.Rounded.Download,
+                    )
+                }
 
-                else -> LazyColumn(Modifier.fillMaxSize().imePadding()) {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().imePadding(),
+                    contentPadding = navigationBarContentPadding(),
+                ) {
                     items(state.jobs, key = { it.jobId }) { job ->
                         JobRow(
                             job = job,

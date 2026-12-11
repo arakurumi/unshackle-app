@@ -4,7 +4,6 @@ package kurumi.unshackle.feature.profiles
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +46,7 @@ import kurumi.unshackle.core.designsystem.GlassIconButton
 import kurumi.unshackle.core.designsystem.Hairline
 import kurumi.unshackle.core.designsystem.LocalPalette
 import kurumi.unshackle.core.designsystem.Radius
+import kurumi.unshackle.core.designsystem.ScrollableStatePane
 import kurumi.unshackle.core.designsystem.ShimmerBox
 import kurumi.unshackle.core.designsystem.Skeleton
 import kurumi.unshackle.core.designsystem.SkeletonText
@@ -117,10 +117,7 @@ fun ProfilesScreen(
                 }
             }
 
-            state.error != null && state.profiles.isEmpty() -> Box(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
+            state.error != null && state.profiles.isEmpty() -> ScrollableStatePane(Modifier.weight(1f)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ErrorCentered(
                         error = state.error!!,
@@ -139,10 +136,7 @@ fun ProfilesScreen(
                 }
             }
 
-            state.profiles.isEmpty() -> Box(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
+            state.profiles.isEmpty() -> ScrollableStatePane(Modifier.weight(1f)) {
                 EmptyState(
                     title = stringResource(R.string.profiles_empty_title),
                     description = stringResource(R.string.profiles_empty_body),

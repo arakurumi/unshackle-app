@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.JsonObject
 import kurumi.unshackle.R
 import kurumi.unshackle.core.designsystem.navigationBarContentPadding
+import kurumi.unshackle.core.designsystem.ScrollableStatePane
 import kurumi.unshackle.core.common.formatEpochMillis
 import kurumi.unshackle.core.common.AppError
 import kurumi.unshackle.core.database.TrackEntity
@@ -147,17 +147,11 @@ fun TrackingScreen(
 
         val messageError = state.actionError ?: AppError.NotConfigured().takeIf { !state.configured }
         when {
-            messageError != null -> Box(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
+            messageError != null -> ScrollableStatePane(Modifier.weight(1f)) {
                 ErrorCentered(error = messageError, onRetry = viewModel::retry)
             }
 
-            state.tracks.isEmpty() -> Box(
-                Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
+            state.tracks.isEmpty() -> ScrollableStatePane(Modifier.weight(1f)) {
                 EmptyState(
                     title = stringResource(R.string.tracking_empty_title),
                     description = stringResource(R.string.tracking_empty_body),
@@ -167,11 +161,7 @@ fun TrackingScreen(
 
             else -> LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = if (embedded) {
-                    PaddingValues(top = Space.xs)
-                } else {
-                    navigationBarContentPadding()
-                },
+                contentPadding = navigationBarContentPadding(),
             ) {
                 item(key = "metrics") {
                     Row(
