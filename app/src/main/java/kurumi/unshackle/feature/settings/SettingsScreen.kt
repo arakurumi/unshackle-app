@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -142,15 +143,21 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.xs),
             ) {
                 Column(Modifier.padding(Space.m)) {
+                    val configured = state.settings.apiUrl.isNotBlank() || state.settings.hasApiKey
                     GlassTextField(
                         value = state.url,
                         onValueChange = viewModel::setUrl,
                         label = stringResource(R.string.settings_api_url),
                         placeholder = BuildConfig.DEFAULT_API_URL,
+                        editable = !configured,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
                         ),
-                        supportingText = stringResource(R.string.settings_api_url_hint),
+                        supportingText = if (configured) {
+                            stringResource(R.string.settings_locked_hint)
+                        } else {
+                            stringResource(R.string.settings_api_url_hint)
+                        },
                     )
                     Spacer(Modifier.height(Space.s))
                     GlassSecretField(
@@ -162,22 +169,34 @@ fun SettingsScreen(
                         } else {
                             stringResource(R.string.settings_api_key_placeholder)
                         },
-                        revealed = state.keyVisible,
-                        trailing = {
-                            Icon(
-                                if (state.keyVisible) Icons.Rounded.VisibilityOff
-                                else Icons.Rounded.Visibility,
-                                contentDescription = stringResource(
-                                    if (state.keyVisible) R.string.settings_key_hide
-                                    else R.string.settings_key_show,
-                                ),
-                                tint = LocalPalette.current.textTertiary,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable(role = Role.Button, onClick = viewModel::toggleKeyVisible),
-                            )
+                        revealed = !configured && state.keyVisible,
+                        editable = !configured,
+                        trailing = if (configured) {
+                            null
+                        } else {
+                            {
+                                Icon(
+                                    if (state.keyVisible) Icons.Rounded.VisibilityOff
+                                    else Icons.Rounded.Visibility,
+                                    contentDescription = stringResource(
+                                        if (state.keyVisible) R.string.settings_key_hide
+                                        else R.string.settings_key_show,
+                                    ),
+                                    tint = LocalPalette.current.textTertiary,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = viewModel::toggleKeyVisible,
+                                        ),
+                                )
+                            }
                         },
-                        supportingText = stringResource(R.string.settings_api_key_hint),
+                        supportingText = if (configured) {
+                            stringResource(R.string.settings_locked_hint)
+                        } else {
+                            stringResource(R.string.settings_api_key_hint)
+                        },
                     )
                     Spacer(Modifier.height(Space.s))
                     val remoteServices = state.config?.remoteServices.orEmpty()
@@ -459,6 +478,12 @@ fun SettingsScreen(
                 Column(Modifier.padding(Space.m)) {
                     LabelValueRow(stringResource(R.string.settings_about_version), BuildConfig.VERSION_NAME)
                     LabelValueRow(stringResource(R.string.settings_about_license), "GPL-3.0")
+                }
+                if (updateState.unsupported) {
+                    InsetHairline()
+                    UnsupportedUpdateRow()
+                } else {
+                    InsetHairline()
                     UpdateRow(
                         updateState = updateState,
                         onCheck = updateViewModel::check,
@@ -497,15 +522,6 @@ private fun UpdateRow(
     onInstall: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    if (updateState.unsupported) {
-        Text(
-            stringResource(R.string.settings_update_debug_unavailable),
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textTertiary,
-            modifier = Modifier.padding(top = Space.s),
-        )
-        return
-    }
     val phase = updateState.phase
     val action = when (phase) {
         UpdatePhase.Idle, UpdatePhase.UpToDate -> onCheck
@@ -527,32 +543,57 @@ private fun UpdateRow(
         is UpdatePhase.Ready -> stringResource(R.string.settings_update_install)
         is UpdatePhase.Failed -> phase.error.displayMessage()
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = Space.s)
-            .then(
-                if (action != null) Modifier.clickable(role = Role.Button, onClick = action)
-                else Modifier,
+    val manual = action != null
+    SettingsRow(
+        title = label,
+        onClick = action ?: {},
+        titleColor = if (manual) palette.textPrimary else palette.textTertiary,
+        leading = {
+            Icon(
+                if (phase is UpdatePhase.UpToDate) Icons.Rounded.CheckCircle else Icons.Rounded.Refresh,
+                contentDescription = null,
+                tint = if (manual) palette.textPrimary else palette.textTertiary,
+                modifier = Modifier.size(18.dp),
             )
-            .padding(vertical = Space.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (action != null) palette.accent else palette.textTertiary,
-            modifier = Modifier.weight(1f),
-        )
-        if (phase is UpdatePhase.Downloading && phase.progress > 0f) {
-            LinearProgressIndicator(
-                progress = { phase.progress },
-                modifier = Modifier.width(72.dp),
-                color = palette.accent,
-                trackColor = palette.hairline,
+        },
+        trailing = {
+            when {
+                phase is UpdatePhase.Downloading && phase.progress > 0f -> LinearProgressIndicator(
+                    progress = { phase.progress },
+                    modifier = Modifier.width(72.dp),
+                    color = palette.accent,
+                    trackColor = palette.hairline,
+                )
+                action == null -> CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 1.5.dp,
+                    color = palette.accent,
+                )
+                else -> Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.textTertiary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun UnsupportedUpdateRow() {
+    SettingsRow(
+        title = stringResource(R.string.settings_update_check),
+        description = stringResource(R.string.settings_update_debug_unavailable),
+        leading = {
+            Icon(
+                Icons.Rounded.Refresh,
+                contentDescription = null,
+                tint = LocalPalette.current.textTertiary,
+                modifier = Modifier.size(18.dp),
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable

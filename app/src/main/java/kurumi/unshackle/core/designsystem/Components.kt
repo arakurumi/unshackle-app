@@ -412,6 +412,7 @@ fun GlassTextField(
     label: String? = null,
     placeholder: String? = null,
     enabled: Boolean = true,
+    editable: Boolean = enabled,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 6,
@@ -437,7 +438,8 @@ fun GlassTextField(
         BasicTextField(
             state = state,
             modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
+            enabled = editable,
+            readOnly = enabled && !editable,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textPrimary),
             cursorBrush = SolidColor(palette.accent),
             lineLimits = lineLimits,
@@ -446,7 +448,7 @@ fun GlassTextField(
             interactionSource = interaction,
             decorator = { innerTextField ->
                 FieldDecoration(
-                    focused = focused,
+                    focused = focused && editable,
                     enabled = enabled,
                     isError = isError,
                     singleLine = singleLine,
@@ -566,6 +568,7 @@ fun GlassSecretField(
     placeholder: String? = null,
     revealed: Boolean = false,
     enabled: Boolean = true,
+    editable: Boolean = enabled,
     leadingIcon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
     isError: Boolean = false,
@@ -578,7 +581,7 @@ fun GlassSecretField(
     Column(modifier) {
         if (label != null) FieldLabel(label)
         FieldDecoration(
-            focused = focused,
+            focused = focused && editable,
             enabled = enabled,
             isError = isError,
             singleLine = true,
@@ -591,8 +594,9 @@ fun GlassSecretField(
                     state = state,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
+                    readOnly = enabled && !editable,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.textPrimary),
-                    textObfuscationMode = if (revealed) TextObfuscationMode.Visible
+                    textObfuscationMode = if (revealed && editable) TextObfuscationMode.Visible
                     else TextObfuscationMode.Hidden,
                     cursorBrush = SolidColor(palette.accent),
                     interactionSource = interaction,
@@ -1321,6 +1325,7 @@ fun SettingsRow(
     description: String? = null,
     onClick: (() -> Unit)? = null,
     danger: Boolean = false,
+    titleColor: Color? = null,
     value: String? = null,
     chevron: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
@@ -1346,11 +1351,7 @@ fun SettingsRow(
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = when {
-                    danger -> palette.danger
-                    onClick != null -> palette.textPrimary
-                    else -> palette.textPrimary
-                },
+                color = titleColor ?: if (danger) palette.danger else palette.textPrimary,
             )
             if (description != null) {
                 Text(

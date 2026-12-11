@@ -53,6 +53,12 @@ sealed class AppError(
     data class InvalidResponse(override val serverMessage: String? = null, override val cause: Throwable? = null) :
         AppError(serverMessage, cause)
 
+    data class UpdateFailed(
+        override val httpStatus: Int? = null,
+        override val serverMessage: String? = null,
+        override val cause: Throwable? = null,
+    ) : AppError(serverMessage, cause, httpStatus)
+
     data class Unknown(override val serverMessage: String? = null, override val cause: Throwable? = null) :
         AppError(serverMessage, cause)
 
@@ -73,7 +79,7 @@ sealed class AppError(
             else -> Unknown(serverMessage = throwable.message, cause = throwable)
         }
 
-        private fun fromHttp(exception: HttpException): AppError {
+        fun fromHttp(exception: HttpException): AppError {
             val status = exception.code()
             val message = parseServerMessage(exception)
             return when (status) {

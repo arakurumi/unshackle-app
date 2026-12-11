@@ -4,7 +4,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kurumi.unshackle.core.common.AppError
 import kurumi.unshackle.core.common.AppResult
-import kurumi.unshackle.core.common.safeApiCall
+import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -13,6 +13,7 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import retrofit2.HttpException
 
 @Singleton
 class UpdateRepository @Inject constructor(
@@ -20,19 +21,19 @@ class UpdateRepository @Inject constructor(
     private val api: GitHubApi,
     @Named("update") private val client: OkHttpClient,
 ) {
-    suspend fun latest(): AppResult<GitHubRelease> = safeApiCall { api.latestRelease() }
+    suspend fun latest(): AppResult<GitHubRelease> = safeUpdateCall { api.latestRelease() }
 
     suspend fun download(
         release: GitHubRelease,
         onProgress: (Float) -> Unit,
-    ): AppResult<File> = safeApiCall {
-        val asset = release.apk ?: throw AppError.NotFound(serverMessage = "APK asset missing")
+    ): AppResult<File> = safeUpdateCall {
+        val asset = release.apk ?: throw AppError.UpdateFailed()
         val dir = File(context.cacheDir, UPDATE_DIR).apply { mkdirs() }
         dir.listFiles().orEmpty().forEach(File::delete)
         val target = File(dir, asset.name)
         client.newCall(Request.Builder().url(asset.downloadUrl).build()).execute().use { response ->
             if (!response.isSuccessful) {
-                throw AppError.Server(response.code, serverMessage = response.message)
+                throw AppError.UpdateFailed(httpStatus = response.code)
             }
             val body = response.body
             val total = body.contentLength().takeIf { it > 0 } ?: asset.size
@@ -52,9 +53,21 @@ class UpdateRepository @Inject constructor(
         }
         if (!target.matches(release.checksum)) {
             target.delete()
-            throw AppError.InvalidResponse(serverMessage = "Checksum mismatch")
+            throw AppError.UpdateFailed()
         }
         target
+    }
+
+    private suspend fun <T> safeUpdateCall(block: suspend () -> T): AppResult<T> = try {
+        AppResult.Success(block())
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (update: AppError.UpdateFailed) {
+        AppResult.Failure(update)
+    } catch (http: HttpException) {
+        AppResult.Failure(AppError.fromHttp(http).asUpdateError())
+    } catch (throwable: Throwable) {
+        AppResult.Failure(AppError.from(throwable).asUpdateError())
     }
 
     private fun File.matches(expected: String?): Boolean =
@@ -85,4 +98,11 @@ class UpdateRepository @Inject constructor(
         const val UNKNOWN_PROGRESS = -1f
         val HEX_DIGITS = "0123456789abcdef".toCharArray()
     }
+}
+
+internal fun AppError.asUpdateError(): AppError = when (this) {
+    is AppError.UpdateFailed -> this
+    is AppError.Network, is AppError.Timeout, is AppError.Tls ->
+        AppError.UpdateFailed(cause = cause)
+    else -> AppError.UpdateFailed(httpStatus = httpStatus, cause = cause)
 }

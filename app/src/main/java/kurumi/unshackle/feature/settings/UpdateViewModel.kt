@@ -81,7 +81,7 @@ class UpdateViewModel @Inject constructor(
     fun install() {
         val file = apk ?: return
         if (!context.packageManager.canRequestPackageInstalls()) {
-            fail(AppError.Forbidden(serverMessage = INSTALL_PERMISSION))
+            fail(AppError.UpdateFailed(serverMessage = INSTALL_PERMISSION))
             return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -89,7 +89,7 @@ class UpdateViewModel @Inject constructor(
             .setDataAndType(uri, APK_MIME)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
-            .onFailure { fail(AppError.Unknown(serverMessage = it.message, cause = it)) }
+            .onFailure { fail(AppError.UpdateFailed(serverMessage = it.message, cause = it)) }
     }
 
     private fun onRelease(latest: GitHubRelease) {

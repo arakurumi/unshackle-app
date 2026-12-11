@@ -51,6 +51,7 @@
     <string name="error_invalid_url">The server URL is invalid.</string>
     <string name="error_invalid_response">The server response could not be read.\nThe service may have exited before it finished answering.</string>
     <string name="error_unknown">An unexpected error occurred.</string>
+    <string name="error_update_failed">Could not reach the update server.</string>
 
     <string name="notification_channel_tracking">Series tracking</string>
     <string name="notification_channel_tracking_desc">New episode alerts for tracked series</string>
@@ -300,6 +301,7 @@
     <string name="settings_api_key_placeholder">Leave empty for a server without a key</string>
     <string name="settings_api_key_stored">Key stored — leave empty to keep it</string>
     <string name="settings_api_key_hint">Secret key from the server, if it has one. Leave empty for a server without a key.</string>
+    <string name="settings_locked_hint">Delete the connection to change these.</string>
     <string name="settings_key_show">Show key</string>
     <string name="settings_key_hide">Hide key</string>
     <string name="settings_remote">Service source</string>
@@ -359,7 +361,7 @@
     <string name="settings_update_download">Download</string>
     <string name="settings_update_downloading">Downloading %1$d%%</string>
     <string name="settings_update_install">Install</string>
-    <string name="settings_update_debug_unavailable">Updates are only available for release builds</string>
+    <string name="settings_update_debug_unavailable">Available in release builds only</string>
     <string name="settings_about_version">Version</string>
     <string name="settings_about_license">License</string>
 

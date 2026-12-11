@@ -241,6 +241,7 @@ class TrackingRepository @Inject constructor(
         is AppError.Tls -> "tls"
         is AppError.InvalidUrl -> "invalid_url"
         is AppError.InvalidResponse -> "invalid_response"
+        is AppError.UpdateFailed -> "unknown"
         is AppError.Unknown -> "unknown"
     }
 }

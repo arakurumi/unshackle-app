@@ -40,6 +40,7 @@ fun AppError.displayMessage(): String {
         is AppError.Tls -> stringResource(R.string.error_tls)
         is AppError.InvalidUrl -> stringResource(R.string.error_invalid_url)
         is AppError.InvalidResponse -> stringResource(R.string.error_invalid_response)
+        is AppError.UpdateFailed -> stringResource(R.string.error_update_failed)
         is AppError.Unknown -> stringResource(R.string.error_unknown)
     }
     val detail = serverMessage?.trim()
