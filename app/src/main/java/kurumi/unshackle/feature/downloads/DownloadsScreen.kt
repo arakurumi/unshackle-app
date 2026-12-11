@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -71,6 +70,7 @@ import kurumi.unshackle.core.common.formatEta
 import kurumi.unshackle.core.designsystem.ConfirmDialog
 import kurumi.unshackle.core.designsystem.EmptyState
 import kurumi.unshackle.core.designsystem.ErrorState
+import kurumi.unshackle.core.designsystem.Dims
 import kurumi.unshackle.core.designsystem.ErrorCentered
 import kurumi.unshackle.core.designsystem.GlassChip
 import kurumi.unshackle.core.designsystem.GlassDialog
@@ -96,6 +96,7 @@ import kurumi.unshackle.core.designsystem.jobKindLabel
 import kurumi.unshackle.core.designsystem.statusLabel
 import kurumi.unshackle.domain.model.Job
 import kurumi.unshackle.domain.model.JobKind
+import kurumi.unshackle.domain.model.JobProgress
 import kurumi.unshackle.domain.model.Tone
 import kurumi.unshackle.domain.model.isFinishedStatus
 import kurumi.unshackle.domain.model.isQueuedStatus
@@ -325,7 +326,7 @@ private fun JobRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    listOfNotNull(job.jobId.takeIf { it.isNotBlank() }, job.service)
+                    listOfNotNull(job.service, job.jobId.takeIf { it.isNotBlank() })
                         .joinToString("  ·  "),
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = palette.textTertiary,
@@ -334,27 +335,16 @@ private fun JobRow(
                 )
             }
             Spacer(Modifier.width(Space.s))
-            Column(horizontalAlignment = Alignment.End) {
-                if (view.progress != null) {
-                    Text(
-                        when {
-                            view.progress.muxing -> stringResource(R.string.status_muxing)
-                            view.progress.determinate -> "${view.progress.percent.toInt()}%"
-                            else -> stringResource(R.string.status_working)
-                        },
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                        color = if (view.active) palette.accent else palette.textSecondary,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                }
-                Icon(
-                    Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = palette.textTertiary,
-                    modifier = Modifier.size(16.dp).rotate(if (expanded) 180f else 0f),
-                )
-            }
+            Icon(
+                Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = palette.textTertiary,
+                modifier = Modifier
+                    .align(Alignment.Top)
+                    .padding(top = Space.xs)
+                    .size(16.dp)
+                    .rotate(if (expanded) 180f else 0f),
+            )
         }
 
         when {
@@ -394,35 +384,19 @@ private fun JobRow(
 
         if (view.progress != null) {
             Spacer(Modifier.height(10.dp))
-            GlassProgressBar(
-                progress = view.progress.takeIf { it.determinate && !it.muxing }
-                    ?.let { (it.percent / 100.0).toFloat() },
-                height = 3.dp,
-            )
-            val detail = buildList {
-                val total = job.totalTracks
-                if (total != null && total > 0) {
-                    add(
-                        pluralStringResource(
-                            R.plurals.downloads_tracks,
-                            total,
-                            job.completedTracks ?: 0,
-                            total,
-                        ),
-                    )
-                }
-                job.speed?.takeIf { it.isNotBlank() }?.let(::add)
-                job.phase?.takeIf { it.isNotBlank() }?.let(::add)
-                formatEta(job.eta)?.let(::add)
-            }.joinToString("  ·  ")
-            if (detail.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassProgressBar(
+                    progress = view.progress.takeIf { it.determinate && !it.muxing }
+                        ?.let { (it.percent / 100.0).toFloat() },
+                    modifier = Modifier.weight(1f),
+                    height = 3.dp,
+                )
+                Spacer(Modifier.width(Space.xs))
                 Text(
-                    detail,
+                    progressLabel(view.progress),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = palette.textTertiary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             val tracks = job.trackProgress
@@ -452,6 +426,29 @@ private fun JobRow(
                         )
                     }
                     Spacer(Modifier.height(5.dp))
+                }
+            }
+        }
+
+        if (view.progress != null) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tracksLabel(job),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = palette.textTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                job.speed?.takeIf { it.isNotBlank() }?.let { speed ->
+                    Spacer(Modifier.width(Space.xs))
+                    Text(
+                        speed,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = palette.textTertiary,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -509,31 +506,6 @@ private fun JobRow(
             )
         }
 
-        if (view.active && !job.notice.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(Radius.sm))
-                    .background(palette.accent.copy(alpha = 0.07f))
-                    .padding(Space.s),
-            ) {
-                Text(
-                    stringResource(R.string.downloads_notice),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.accent,
-                )
-                Spacer(Modifier.height(3.dp))
-                SelectionContainer {
-                    Text(
-                        job.notice,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.textPrimary,
-                    )
-                }
-            }
-        }
-
         if (view.active && !job.qr.isNullOrBlank()) {
             Spacer(Modifier.height(Space.s))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -577,55 +549,119 @@ private fun JobRow(
             }
         }
 
-        val hasActions = if (view.active) true else view.retryable
+        if (expanded) {
+            Spacer(Modifier.height(Space.s))
+            JobDetailsBlock(job = job, showTrace = showTrace, onToggleTrace = { showTrace = !showTrace })
+        }
+
+        val hasActions = view.active || view.retryable
         if (expanded && hasActions) {
             Spacer(Modifier.height(Space.s))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.xs),
+            ) {
                 if (view.active) {
                     if (view.queued && queuedCount > 1) {
-                        QuietAction(
+                        JobActionButton(
                             icon = Icons.Rounded.ArrowUpward,
                             label = stringResource(R.string.downloads_move_front),
                             onClick = onMoveFront,
                             enabled = !busy,
                             loading = busy,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    QuietAction(
+                    JobActionButton(
                         icon = Icons.Rounded.DeleteOutline,
                         label = stringResource(R.string.downloads_cancel),
                         onClick = onCancel,
                         enabled = !busy,
                         loading = busy,
                         danger = true,
+                        modifier = Modifier.weight(1f),
                     )
                 } else {
                     if (view.retryable) {
-                        QuietAction(
+                        JobActionButton(
                             icon = Icons.Rounded.Replay,
                             label = stringResource(R.string.downloads_retry),
                             onClick = onRetry,
                             enabled = !busy,
                             loading = busy,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    QuietAction(
+                    JobActionButton(
                         icon = Icons.Rounded.DeleteOutline,
                         label = stringResource(R.string.downloads_remove),
                         onClick = onRemove,
                         enabled = !busy,
                         loading = busy,
                         danger = true,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
-
-        if (expanded) {
-            Spacer(Modifier.height(Space.s))
-            JobDetailsBlock(job = job, showTrace = showTrace, onToggleTrace = { showTrace = !showTrace })
-        }
     }
+}
+
+@Composable
+private fun JobActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    danger: Boolean = false,
+) {
+    val palette = LocalPalette.current
+    val tint = if (danger) palette.danger else palette.textSecondary
+    Row(
+        modifier = modifier
+            .heightIn(min = Dims.button)
+            .clip(RoundedCornerShape(Radius.sm))
+            .background(palette.raised)
+            .then(
+                if (enabled && !loading) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier,
+            )
+            .padding(horizontal = Space.s),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(13.dp),
+                strokeWidth = 1.5.dp,
+                color = tint,
+            )
+        } else {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+        }
+        Spacer(Modifier.width(Space.xs))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun progressLabel(progress: JobProgress): String = when {
+    progress.muxing -> "??"
+    progress.determinate -> "${progress.percent.toInt()}%"
+    else -> "??"
+}
+
+private fun tracksLabel(job: Job): String {
+    val total = job.totalTracks ?: return ""
+    if (total <= 0) return ""
+    return "${job.completedTracks ?: 0}/$total"
 }
 
 @Composable
@@ -647,6 +683,19 @@ private fun JobDetailsBlock(job: Job, showTrace: Boolean, onToggleTrace: () -> U
                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                 color = palette.textSecondary,
             )
+            Spacer(Modifier.height(Space.s))
+        }
+
+        job.notice?.takeIf { it.isNotBlank() }?.let { notice ->
+            SectionOverline(stringResource(R.string.downloads_notice))
+            Spacer(Modifier.height(4.dp))
+            SelectionContainer {
+                Text(
+                    notice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textPrimary,
+                )
+            }
             Spacer(Modifier.height(Space.s))
         }
 
