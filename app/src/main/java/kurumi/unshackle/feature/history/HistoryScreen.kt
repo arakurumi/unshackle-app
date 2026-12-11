@@ -2,17 +2,18 @@
 
 package kurumi.unshackle.feature.history
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,19 +49,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kurumi.unshackle.R
-import kurumi.unshackle.core.designsystem.navigationBarContentPadding
 import kurumi.unshackle.core.common.formatDateTime
 import kurumi.unshackle.core.designsystem.ButtonVariant
 import kurumi.unshackle.core.designsystem.ConfirmDialog
 import kurumi.unshackle.core.designsystem.EmptyState
-import kurumi.unshackle.core.designsystem.ErrorState
 import kurumi.unshackle.core.designsystem.ErrorCentered
 import kurumi.unshackle.core.designsystem.GlassButton
 import kurumi.unshackle.core.designsystem.GlassChip
 import kurumi.unshackle.core.designsystem.GlassDialog
 import kurumi.unshackle.core.designsystem.GlassIconButton
 import kurumi.unshackle.core.designsystem.Hairline
+import kurumi.unshackle.core.designsystem.LabelValueRow
 import kurumi.unshackle.core.designsystem.LocalPalette
+import kurumi.unshackle.core.designsystem.Dims
 import kurumi.unshackle.core.designsystem.Radius
 import kurumi.unshackle.core.designsystem.StandardPageHeader
 import kurumi.unshackle.core.designsystem.SectionOverline
@@ -74,6 +75,7 @@ import kurumi.unshackle.core.designsystem.statusLabel
 import kurumi.unshackle.domain.model.HistoryEntry
 import kurumi.unshackle.domain.model.JobKind
 import kurumi.unshackle.domain.model.Tone
+import kurumi.unshackle.domain.model.parametersKind
 import kurumi.unshackle.domain.model.statusTone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -159,7 +161,6 @@ fun HistoryScreen(
                         HistoryRow(
                             entry = entry,
                             expanded = entry.jobId in state.expanded,
-                            deleting = entry.jobId in state.deleting,
                             onToggle = { viewModel.toggleExpanded(entry.jobId) },
                             onDelete = { pendingDelete = entry },
                         )
@@ -204,12 +205,11 @@ fun HistoryScreen(
 private fun HistoryRow(
     entry: HistoryEntry,
     expanded: Boolean,
-    deleting: Boolean,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val kind = historyKind(entry)
+    val kind = parametersKind(entry.parameters)
     Column(
         Modifier
             .fillMaxWidth()
@@ -223,7 +223,7 @@ private fun HistoryRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusBadge(statusLabel(entry.status), statusTone(entry.status))
-                    if (kind != JobKind.DOWNLOAD) {
+                    if (kind == JobKind.KEYS) {
                         StatusBadge(jobKindLabel(kind), Tone.NEUTRAL)
                     }
                 }
@@ -289,27 +289,16 @@ private fun HistoryRow(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = Space.xs),
+                    .clip(RoundedCornerShape(Radius.md))
+                    .background(palette.surface)
+                    .padding(Space.m),
             ) {
                 val selection = selectionChips(entry)
                 selection.forEach { (label, values) ->
-                    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.textTertiary,
-                            modifier = Modifier.width(88.dp).padding(top = 1.dp),
-                        )
-                        Text(
-                            values.joinToString(", "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.textSecondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    LabelValueRow(label = label, value = values.joinToString(", "))
                 }
                 if (entry.outputFiles.isNotEmpty()) {
-                    Spacer(Modifier.height(Space.xs))
+                    Spacer(Modifier.height(Space.s))
                     SectionOverline(stringResource(R.string.history_files_label))
                     Spacer(Modifier.height(4.dp))
                     entry.outputFiles.forEach { file ->
@@ -332,9 +321,13 @@ private fun HistoryRow(
                 Spacer(Modifier.height(Space.s))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(Radius.xs))
+                        .fillMaxWidth()
+                        .heightIn(min = Dims.button)
+                        .clip(RoundedCornerShape(Radius.sm))
+                        .background(palette.raised)
                         .clickable(role = Role.Button, onClick = onDelete)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = Space.s),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -343,7 +336,7 @@ private fun HistoryRow(
                         tint = palette.danger,
                         modifier = Modifier.size(14.dp),
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Space.xs))
                     Text(
                         stringResource(R.string.history_delete),
                         style = MaterialTheme.typography.labelMedium,
@@ -384,13 +377,6 @@ private fun HistorySkeleton() {
     }
 }
 
-private fun historyKind(entry: HistoryEntry): JobKind {
-    val params = entry.parameters ?: return JobKind.DOWNLOAD
-    if ((params["skip_dl"] as? JsonPrimitive)?.content == "true") return JobKind.KEYS
-    if (params["sample"] is JsonPrimitive) return JobKind.SAMPLE
-    return JobKind.DOWNLOAD
-}
-
 @Composable
 private fun selectionChips(entry: HistoryEntry): List<Pair<String, List<String>>> {
     val params = entry.parameters ?: return emptyList()
@@ -401,7 +387,7 @@ private fun selectionChips(entry: HistoryEntry): List<Pair<String, List<String>>
     }
     val rows = buildList {
         add(stringResource(R.string.history_type) to listOf(
-            when (historyKind(entry)) {
+            when (parametersKind(entry.parameters)) {
                 JobKind.KEYS -> stringResource(R.string.history_type_keys)
                 JobKind.SAMPLE -> stringResource(R.string.history_type_sample)
                 JobKind.DOWNLOAD -> stringResource(R.string.history_type_full)

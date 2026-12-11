@@ -1,7 +1,8 @@
 package kurumi.unshackle.domain.model
 
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlin.math.roundToInt
 
 private fun pad2(value: Int): String = value.toString().padStart(2, '0')
@@ -143,16 +144,16 @@ fun statusTone(status: String?): Tone {
     }
 }
 
-fun isKeysOnly(job: Job): Boolean = job.parameters?.get("skip_dl")
-    ?.let { it as? JsonPrimitive }
-    ?.booleanOrNull == true
+private fun JsonObject?.param(key: String): String? =
+    (this?.get(key) as? JsonPrimitive)?.contentOrNull
 
-fun jobKind(job: Job): JobKind = when {
-    isKeysOnly(job) -> JobKind.KEYS
-    job.parameters?.get("sample")?.let { it is JsonPrimitive && (it.booleanOrNull == true || it.isString) } == true ->
-        JobKind.SAMPLE
+fun parametersKind(parameters: JsonObject?): JobKind = when {
+    parameters.param("skip_dl").equals("true", ignoreCase = true) -> JobKind.KEYS
+    parameters.param("sample")?.equals("false", ignoreCase = true) == false -> JobKind.SAMPLE
     else -> JobKind.DOWNLOAD
 }
+
+fun jobKind(job: Job): JobKind = parametersKind(job.parameters)
 
 data class JobProgress(val muxing: Boolean, val determinate: Boolean, val percent: Double)
 
@@ -174,7 +175,7 @@ data class JobView(
 
 fun jobView(job: Job): JobView {
     val active = isActiveStatus(job.status)
-    val keysOnly = isKeysOnly(job)
+    val keysOnly = jobKind(job) == JobKind.KEYS
     val tone = statusTone(job.status)
     val episodes = episodeProgress(job.parameters?.get("wanted")?.let { element ->
         when {
