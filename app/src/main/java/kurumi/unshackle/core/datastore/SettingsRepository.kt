@@ -12,8 +12,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kurumi.unshackle.core.common.AppJson
 import kurumi.unshackle.domain.model.AppSettings
+import kurumi.unshackle.domain.model.CachedOptions
+import kurumi.unshackle.domain.model.OptionValues
 import kurumi.unshackle.domain.model.SearchEntry
 import kurumi.unshackle.domain.model.ThemeMode
+import kurumi.unshackle.domain.model.toCached
+import kurumi.unshackle.domain.model.toValues
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +146,22 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it.remove(Keys.SEARCH_HISTORY) }
     }
 
+    suspend fun downloadOptions(service: String): OptionValues {
+        val raw = dataStore.data.catch { emit(emptyPreferences()) }
+            .first()[Keys.downloadOptions(service)]
+            ?: return OptionValues()
+        return runCatching { AppJson.decodeFromString<CachedOptions>(raw) }
+            .getOrDefault(CachedOptions())
+            .toValues()
+    }
+
+    suspend fun saveDownloadOptions(service: String, values: OptionValues) {
+        if (service.isBlank()) return
+        dataStore.edit {
+            it[Keys.downloadOptions(service)] = AppJson.encodeToString(values.toCached())
+        }
+    }
+
     private fun decodeHistory(raw: String?): List<SearchEntry> {
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching { AppJson.decodeFromString<List<SearchEntry>>(raw) }.getOrDefault(emptyList())
@@ -155,6 +175,8 @@ class SettingsRepository @Inject constructor(
         val TRACKING_INTERVAL = intPreferencesKey("tracking_interval_minutes")
         val TRACKING_NOTIFICATIONS = booleanPreferencesKey("tracking_notifications")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
+        fun downloadOptions(service: String) =
+            stringPreferencesKey("download_options_${service.lowercase()}")
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package kurumi.unshackle.domain.model
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -37,6 +38,11 @@ data class OptionValues(
         copy(flags = if (enabled) flags + key else flags - key)
 }
 
+data class DownloadOptions(
+    val serviceValues: OptionValues = OptionValues(),
+    val advancedValues: OptionValues = OptionValues(),
+)
+
 fun blankValues(fields: List<OptionField>): OptionValues {
     var values = OptionValues()
     fields.forEach { field ->
@@ -48,6 +54,21 @@ fun blankValues(fields: List<OptionField>): OptionValues {
     }
     return values
 }
+
+fun OptionValues.mergedOver(defaults: OptionValues): OptionValues = OptionValues(
+    text = defaults.text + text,
+    flags = defaults.flags + flags,
+)
+
+@Serializable
+data class CachedOptions(
+    val text: Map<String, String> = emptyMap(),
+    val flags: List<String> = emptyList(),
+)
+
+fun OptionValues.toCached(): CachedOptions = CachedOptions(text, flags.toList())
+
+fun CachedOptions.toValues(): OptionValues = OptionValues(text, flags.toSet())
 
 fun coerceOptions(
     fields: List<OptionField>,

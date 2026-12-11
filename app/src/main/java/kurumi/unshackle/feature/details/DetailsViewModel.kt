@@ -11,6 +11,7 @@ import kurumi.unshackle.data.repository.TrackingRepository
 import kurumi.unshackle.data.repository.UnshackleRepository
 import kurumi.unshackle.domain.model.ADVANCED_FIELDS
 import kurumi.unshackle.domain.model.DownloadJobRef
+import kurumi.unshackle.domain.model.DownloadOptions
 import kurumi.unshackle.domain.model.DownloadSelection
 import kurumi.unshackle.domain.model.OptionField
 import kurumi.unshackle.domain.model.OptionValues
@@ -26,6 +27,7 @@ import kurumi.unshackle.domain.model.buildTrackingPreset
 import kurumi.unshackle.domain.model.canSelectTitle
 import kurumi.unshackle.domain.model.coerceOptions
 import kurumi.unshackle.domain.model.hasParts
+import kurumi.unshackle.domain.model.mergedOver
 import kurumi.unshackle.domain.model.reconcileSelection
 import kurumi.unshackle.domain.model.isEpisodic
 import kurumi.unshackle.domain.model.selectableEpisodeCodes
@@ -172,9 +174,11 @@ class DetailsViewModel @Inject constructor(
                     .sortedBy { wantedCode(it).orEmpty() }
                 val accessible = selectableEpisodeCodes(titles).toSet()
                 val first = titles.firstOrNull(::canSelectTitle) ?: titles.firstOrNull()
+                val cached = restoreDownloadOptions(optionFields)
 
                 _state.update { current ->
-                    val currentProfile = current.advancedValues.textValue("profile")
+                    val currentAdvanced = current.advancedValues.mergedOver(cached.advancedValues)
+                    val currentProfile = currentAdvanced.textValue("profile")
                     val chosenProfile = when {
                         !profilesLoaded -> currentProfile
                         profiles.isEmpty() -> ""
@@ -207,8 +211,8 @@ class DetailsViewModel @Inject constructor(
                         profilesLoaded = profilesLoaded,
                         serviceDef = serviceDef,
                         serviceOptions = optionFields,
-                        serviceValues = blankValues(optionFields),
-                        advancedValues = current.advancedValues.withText("profile", chosenProfile),
+                        serviceValues = cached.serviceValues,
+                        advancedValues = currentAdvanced.withText("profile", chosenProfile),
                     )
                 }
 
@@ -391,8 +395,11 @@ class DetailsViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(starting = false, startError = result.error, startErrorRes = null)
                 }
-                is AppResult.Success -> _state.update {
-                    it.copy(starting = false, startedJob = result.value)
+                is AppResult.Success -> {
+                    cacheDownloadOptions()
+                    _state.update {
+                        it.copy(starting = false, startedJob = result.value)
+                    }
                 }
             }
         }
@@ -437,6 +444,7 @@ class DetailsViewModel @Inject constructor(
                     it.copy(trackStarting = false, trackError = result.error)
                 }
                 is AppResult.Success -> {
+                    cacheDownloadOptions()
                     _state.update {
                         it.copy(
                             tracked = true,
@@ -547,6 +555,30 @@ class DetailsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private suspend fun restoreDownloadOptions(fields: List<OptionField>): DownloadOptions {
+        val cached = settingsRepository.downloadOptions(service)
+        val keys = fields.mapTo(mutableSetOf()) { it.key }
+        var serviceValues = blankValues(fields)
+        cached.text.forEach { (key, value) ->
+            if (key in keys) serviceValues = serviceValues.withText(key, value)
+        }
+        return DownloadOptions(
+            serviceValues = serviceValues,
+            advancedValues = cached.mergedOver(blankValues(ADVANCED_FIELDS)),
+        )
+    }
+
+    private suspend fun cacheDownloadOptions() {
+        val current = _state.value
+        settingsRepository.saveDownloadOptions(
+            service,
+            OptionValues(
+                text = current.serviceValues.text + current.advancedValues.text,
+                flags = current.serviceValues.flags + current.advancedValues.flags,
+            ),
+        )
     }
 
     private fun transport(): TransportOptions {

@@ -1,5 +1,6 @@
 package kurumi.unshackle.domain.model
 
+import kurumi.unshackle.core.common.AppJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -69,5 +70,28 @@ class OptionsTest {
         val values = blankValues(fields)
         assertTrue(values.enabled("best_available"))
         assertEquals("default", values.textValue("profile"))
+    }
+
+    @Test
+    fun `cached options round trip through json`() {
+        val values = OptionValues(
+            text = mapOf("workers" to "4", "output_dir" to "shows"),
+            flags = setOf("skip_dl", "no_mux"),
+        )
+        val decoded = AppJson.decodeFromString<CachedOptions>(
+            AppJson.encodeToString(values.toCached()),
+        ).toValues()
+        assertEquals(values, decoded)
+    }
+
+    @Test
+    fun `cached values merge over defaults without dropping saved keys`() {
+        val defaults = blankValues(ADVANCED_FIELDS)
+        val cached = OptionValues(text = mapOf("workers" to "8"), flags = setOf("no_mux"))
+        val merged = cached.mergedOver(defaults)
+
+        assertEquals("8", merged.textValue("workers"))
+        assertTrue(merged.enabled("no_mux"))
+        defaults.text.forEach { (key, value) -> assertEquals(value, merged.textValue(key)) }
     }
 }
