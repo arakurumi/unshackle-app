@@ -604,7 +604,7 @@ private fun OfferRowSkeleton() {
             .padding(horizontal = Space.m, vertical = Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShimmerBox(Modifier.size(32.dp), RoundedCornerShape(8.dp))
+        ShimmerBox(Modifier.size(32.dp), RoundedCornerShape(Radius.xs))
         Spacer(Modifier.width(Space.s))
         Column(Modifier.weight(1f)) {
             SkeletonText(MaterialTheme.typography.bodyLarge, widths = listOf(0.45f))
@@ -612,7 +612,7 @@ private fun OfferRowSkeleton() {
             SkeletonText(MaterialTheme.typography.labelSmall, widths = listOf(0.3f))
         }
         Spacer(Modifier.width(Space.s))
-        ShimmerBox(Modifier.size(16.dp), RoundedCornerShape(Radius.xs))
+        ShimmerBox(Modifier.size(18.dp), RoundedCornerShape(Radius.xs))
     }
 }
 

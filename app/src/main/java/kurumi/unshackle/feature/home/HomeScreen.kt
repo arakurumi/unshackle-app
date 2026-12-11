@@ -674,7 +674,7 @@ private fun HeroSkeleton() {
                 modifier = Modifier.width(190.dp),
             )
             Spacer(Modifier.height(Space.l))
-            ShimmerBox(Modifier.width(148.dp).height(46.dp), RoundedCornerShape(40.dp))
+            ShimmerBox(Modifier.width(148.dp).height(48.dp), RoundedCornerShape(40.dp))
         }
     }
 }

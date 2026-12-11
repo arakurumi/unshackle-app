@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kurumi.unshackle.R
 import kurumi.unshackle.core.common.AppError
 import kurumi.unshackle.core.designsystem.ButtonVariant
+import kurumi.unshackle.core.designsystem.Dims
 import kurumi.unshackle.core.designsystem.EmptyState
 import kurumi.unshackle.core.designsystem.ErrorCentered
 import kurumi.unshackle.core.designsystem.GlassButton
@@ -231,7 +232,7 @@ private fun ProfileSkeleton() {
         Spacer(Modifier.height(Space.xs))
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf(62.dp, 78.dp, 54.dp).forEach { width ->
-                ShimmerBox(Modifier.width(width).height(24.dp), RoundedCornerShape(Radius.xs))
+                ShimmerBox(Modifier.width(width).height(Dims.chip), RoundedCornerShape(Radius.xs))
             }
         }
     }
