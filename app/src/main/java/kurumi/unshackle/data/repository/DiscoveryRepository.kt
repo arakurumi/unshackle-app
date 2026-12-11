@@ -40,7 +40,6 @@ class DiscoveryRepository @Inject constructor(
     private data class DetailEntry(val at: Long, val value: DiscoverTitleDetail)
     private data class ChartEntry(val at: Long, val value: List<StreamingChart>)
 
-    private val heroCache = HashMap<String, ListEntry>()
     private val listCache = HashMap<String, ListEntry>()
     private val detailCache = HashMap<String, DetailEntry>()
     private val chartCache = HashMap<String, ChartEntry>()
@@ -63,15 +62,16 @@ class DiscoveryRepository @Inject constructor(
         list(objectType = SHOW, trending = true)
 
     suspend fun heroTitles(): AppResult<List<DiscoverTitle>> {
-        val country = country()
-        heroCache[country]?.takeIf { fresh(it.at, LIST_TTL) }?.let { return AppResult.Success(it.value) }
-        return safeApiCall {
-            val movies = fetchTitles(country, MOVIE, HERO_PER_TYPE)
-            val shows = fetchTitles(country, SHOW, HERO_PER_TYPE)
-            val merged = mergeHero(movies, shows)
-            heroCache[country] = ListEntry(System.currentTimeMillis(), merged)
-            merged
-        }
+        val movies = list(objectType = MOVIE, trending = true)
+        val shows = list(objectType = SHOW, trending = true)
+        if (movies is AppResult.Failure) return movies
+        if (shows is AppResult.Failure) return shows
+        return AppResult.Success(
+            mergeHero(
+                (movies as AppResult.Success).value.take(HERO_PER_TYPE),
+                (shows as AppResult.Success).value.take(HERO_PER_TYPE),
+            ),
+        )
     }
 
     suspend fun dailyCharts(): AppResult<List<StreamingChart>> {
@@ -256,12 +256,12 @@ class DiscoveryRepository @Inject constructor(
             movies: List<DiscoverTitle>,
             shows: List<DiscoverTitle>,
         ): List<DiscoverTitle> = buildList {
-            val size = maxOf(movies.size, shows.size)
+            val size = HERO_PER_TYPE
             for (index in 0 until size) {
                 shows.getOrNull(index)?.let(::add)
                 movies.getOrNull(index)?.let(::add)
             }
-        }.distinctBy { it.id }.take(HERO_PER_TYPE * 2)
+        }.distinctBy { it.id }
 
         internal fun List<HomeModuleNode>.charts(): List<StreamingChart> {
             val chart = firstOrNull { it.type == CHART_MODULE } ?: return emptyList()

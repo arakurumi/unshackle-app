@@ -3,6 +3,8 @@ package kurumi.unshackle
 import kurumi.unshackle.core.common.AppJson
 import kurumi.unshackle.core.network.DetailEnvelope
 import kurumi.unshackle.core.network.TitlesEnvelope
+import kurumi.unshackle.data.repository.DiscoveryRepository
+import kurumi.unshackle.domain.model.DiscoverTitle
 import kurumi.unshackle.domain.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -56,5 +58,42 @@ class DiscoverModelsTest {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.from("system"))
         assertEquals(ThemeMode.DARK, ThemeMode.from("dark"))
         assertEquals(ThemeMode.LIGHT, ThemeMode.from("light"))
+    }
+
+    private fun title(id: String, type: String = "MOVIE") = DiscoverTitle(
+        id = id,
+        objectType = type,
+        title = "Title $id",
+        year = 2024,
+        posterUrl = null,
+        backdropUrl = null,
+        genres = emptyList(),
+        synopsis = null,
+        productionCountries = emptyList(),
+        runtime = null,
+    )
+
+    @Test
+    fun `hero alternates shows and movies capped at four each`() {
+        val movies = (1..16).map { title("m$it") }
+        val shows = (1..16).map { title("s$it", "SHOW") }
+
+        val hero = DiscoveryRepository.mergeHero(movies, shows)
+
+        assertEquals(8, hero.size)
+        assertEquals(listOf("s1", "m1", "s2", "m2"), hero.take(4).map { it.id })
+        assertEquals(4, hero.count { it.id.startsWith("m") })
+        assertEquals(4, hero.count { it.id.startsWith("s") })
+    }
+
+    @Test
+    fun `hero handles a short side and duplicate ids`() {
+        val movies = listOf(title("m1"), title("shared"))
+        val shows = listOf(title("s1", "SHOW"), title("shared", "SHOW"))
+
+        assertEquals(
+            listOf("s1", "m1", "shared"),
+            DiscoveryRepository.mergeHero(movies, shows).map { it.id },
+        )
     }
 }
